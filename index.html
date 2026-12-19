@@ -587,11 +587,10 @@
       <div class="count-text" id="toolbarCount"><strong>0</strong> / <strong>0</strong></div>
       <div class="bulk-group">
         <button type="button" id="resetBtn" class="btn btn-xs" onclick="resetAllFilters()" style="display:none;" title="Clear active filters">✕ Reset</button>
-        <button type="button" class="btn btn-xs" onclick="copyNumbers()" title="Copy all filtered mobile numbers">📋 Numbers</button>
         <div style="display:inline-flex; position:relative;">
-          <button type="button" class="btn btn-xs btn-primary" style="border-top-right-radius:0; border-bottom-right-radius:0;" onclick="copyWhatsAppList()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.475 1.331 4.988L2 22l5.188-1.359a9.926 9.926 0 0 0 4.843 1.258h.004c5.515 0 9.968-4.453 9.968-9.969 0-2.663-1.037-5.166-2.92-7.049A9.903 9.903 0 0 0 12.031 2zm5.821 14.129c-.245.691-1.425 1.321-1.972 1.404-.504.076-1.142.108-1.842-.115-.425-.135-.97-.316-1.668-.618-2.936-1.268-4.853-4.225-5-4.421-.146-.196-1.194-1.588-1.194-3.029 0-1.441.755-2.15 1.023-2.443.268-.293.586-.366.781-.366.195 0 .391.002.562.01.18.009.422-.068.66.504.245.587.83 2.028.903 2.175.073.146.122.317.024.513-.098.195-.146.317-.293.488-.146.171-.308.382-.439.513-.146.146-.299.305-.128.598.171.293.759 1.252 1.63 2.028 1.12.999 2.064 1.309 2.357 1.455.293.146.464.122.635-.073.171-.195.732-.854.928-1.147.195-.293.391-.244.659-.146.268.098 1.709.806 2.002.952.293.146.488.22.561.342.073.122.073.708-.172 1.399z"/></svg>
-            <span>Copy to WhatsApp</span>
+          <button type="button" class="btn btn-xs btn-primary" style="border-top-right-radius:0; border-bottom-right-radius:0;" onclick="copyWhatsAppList()" title="Copy to WhatsApp">
+            <span>Copy to</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.475 1.331 4.988L2 22l5.188-1.359a9.926 9.926 0 0 0 4.843 1.258h.004c5.515 0 9.968-4.453 9.968-9.969 0-2.663-1.037-5.166-2.92-7.049A9.903 9.903 0 0 0 12.031 2zm5.821 14.129c-.245.691-1.425 1.321-1.972 1.404-.504.076-1.142.108-1.842-.115-.425-.135-.97-.316-1.668-.618-2.936-1.268-4.853-4.225-5-4.421-.146-.196-1.194-1.588-1.194-3.029 0-1.441.755-2.15 1.023-2.443.268-.293.586-.366.781-.366.195 0 .391.002.562.01.18.009.422-.068.66.504.245.587.83 2.028.903 2.175.073.146.122.317.024.513-.098.195-.146.317-.293.488-.146.171-.308.382-.439.513-.146.146-.299.305-.128.598.171.293.759 1.252 1.63 2.028 1.12.999 2.064 1.309 2.357 1.455.293.146.464.122.635-.073.171-.195.732-.854.928-1.147.195-.293.391-.244.659-.146.268.098 1.709.806 2.002.952.293.146.488.22.561.342.073.122.073.708-.172 1.399z"/></svg>
           </button>
           <button type="button" class="btn btn-xs btn-primary" style="border-top-left-radius:0; border-bottom-left-radius:0; border-left:1px solid rgba(255,255,255,0.3); padding:5px 6px;" onclick="toggleFieldPopover(event)" title="Select fields">▾</button>
           <div class="field-popover" id="waFieldPopover" onclick="event.stopPropagation()">
@@ -641,6 +640,15 @@
             <button type="button" class="btn btn-sm" onclick="openSheetsModal()">⚙️ Sheet URL & Code.gs</button>
           </div>
         </div>
+
+
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-name">⚠️ Missing Data / Audit</div>
+          <button type="button" class="btn btn-sm" onclick="toggleAuditMode()">Toggle</button>
+        </div>
+        <div class="tool-desc">Show members missing a valid mobile number or email address.</div>
+      </div>
       </div>
 
       <div class="tool-card">
@@ -649,14 +657,6 @@
           <button type="button" id="notesFilterBtn" class="btn btn-sm" onclick="toggleNotesOnlyFilter()">Show Noted</button>
         </div>
         <div class="tool-desc">Private notes saved on this device. Tap the <strong>📝 Note</strong> button on any card to view or edit.</div>
-      </div>
-
-      <div class="tool-card">
-        <div class="tool-head">
-          <div class="tool-name">⚠️ Missing Data / Audit</div>
-          <button type="button" class="btn btn-sm" onclick="toggleAuditMode()">Toggle</button>
-        </div>
-        <div class="tool-desc">Show members missing a valid mobile number or email address.</div>
       </div>
 
       <div class="tool-card">
@@ -1676,15 +1676,6 @@
       copyTextSafe(fullText, `Copied ${filteredMembers.length} members for WhatsApp!`);
     }
 
-    function copyNumbers() {
-      const nums = filteredMembers
-        .map(m => normalizePhone(m.phone))
-        .filter(p => p.valid)
-        .map(p => p.display.replace(/\s+/g, ''));
-      if (nums.length === 0) return showToast('No valid numbers in filtered list');
-      copyTextSafe(nums.join(', '), `Copied ${nums.length} mobile numbers!`);
-    }
-
     function toggleDrawer(open) {
       document.getElementById('toolsDrawer').classList.toggle('open', open);
       document.getElementById('drawerBackdrop').classList.toggle('open', open);
@@ -1994,14 +1985,27 @@
         e.preventDefault();
         deferredPrompt = e;
       });
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        showToast('App installed successfully!');
+      });
     }
 
-    function triggerPwaInstall() {
+    async function triggerPwaInstall() {
       if (deferredPrompt) {
         deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
         deferredPrompt = null;
+        if (outcome === 'accepted') {
+          showToast('Installing app...');
+        }
       } else {
-        showToast('Open browser menu (⋮) → "Add to Home Screen"');
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        if (isIOS) {
+          showToast('Tap Share (↑) → "Add to Home Screen"');
+        } else {
+          showToast('Open browser menu (⋮) → "Install app" / "Add to Home Screen"');
+        }
       }
     }
 
