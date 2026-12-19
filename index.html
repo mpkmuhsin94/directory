@@ -1404,20 +1404,15 @@
 
         let entry = `${idx + 1}. ${parts.join(' — ')}`;
         if (fields.includes('waLink') && waObj.valid) {
-          entry += `
-   ${waObj.wa}`;
+          entry += '\n   ' + waObj.wa;
         }
         if (fields.includes('myNote') && localNotes[m.id]) {
-          entry += `
-   _${localNotes[m.id].trim()}_`;
+          entry += '\n   _' + localNotes[m.id].trim() + '_';
         }
         return entry;
       });
 
-      const fullText = title + '
-
-' + lines.join('
-');
+      const fullText = title + '\n\n' + lines.join('\n');
       copyTextSafe(fullText, `Copied ${filteredMembers.length} members for WhatsApp!`);
     }
 
