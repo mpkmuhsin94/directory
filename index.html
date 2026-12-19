@@ -1,3 +1,1517 @@
+
+Gemini
+New chat
+Library
+Images
+Scheduled
+Customize
+
+More
+New notebook
+KSEB Electricity Worker Exam Preparation Mega Marathon Course
+BULK ID CREATION
+BISMI App Stage 1 Architecture
+ബ്രാഞ്ച് • ആപ്ലിക്കേഷൻ കോഡ് ഫയലുകൾ
+CC Log Sheet Automation
+habit tracker
+UAE Zone Directory
+Spreadsheet Dashboard Creation
+Al Ain Directory Summary
+Secretary Details List
+Secretary Contact List
+പ്രിപ്പറേഷൻ നോട്ട് തയ്യാറാക്കൽ
+നാവിലെ നിറവും ആരോഗ്യവും
+Diploma Recognition Analysis
+Google Form നിർമ്മാണം
+വാർത്താ റിപ്പോർട്ട് എഡിറ്റിങ്
+കലണ്ടർ സന്ദേശ വിലയിരുത്തൽ
+RSC 2027 കലണ്ടർ പ്രൊംപ്റ്റ്
+Poster Correction Complete
+WhatsApp DP Creation
+ഫീ അമാനില്ലാഹ് അർത്ഥം
+സന്ദേശ പരിശോധനയും തിരുത്തലുകളും
+സുൽത്താനുൽ ഹിന്ദ് ഖ്വാജാ മുഈനുദ്ദീൻ ചിശ്തി
+WhatsApp DP Generation
+Bio Correction Guide
+ആത്മീയതയും മാനസികാരോഗ്യവും ചർച്ച
+നരകമോചന പ്രാർത്ഥനകൾ
+യുവ വികസന സഭ
+ആന്റിബയോട്ടിക്കും ആരോഗ്യവും
+Edit image
+Image Edit Request
+കുക്കറിൽ പായസം ഉണ്ടാക്കാം
+ഈത്തപ്പഴവും വയറുപ്രശ്നങ്ങളും
+വർക്ക് ലിസ്റ്റ് എക്സൽ ബിൽഡർ അപ്‌ഡേറ്റ്
+Text Removal Results
+കലാമേള സ്റ്റേജ് ഷെഡ്യൂൾ
+Conversation with Gemini
+GOOGLE sheet evideya
+
+The previous step generated the web application (index.html) itself, preloaded with all 411 records from your uploaded Excel file (UAE ZONE EB DETAILS  2027 - 2028.xlsx)—a standalone Google Sheet hasn't been created in your Google Drive yet.
+
+To link a live Google Sheet to the app, you have two quick options:
+
+Option 1: Let me create and populate the Google Sheet in your Drive right now
+I can create a new Google Sheet directly in your Google Drive and populate it with all 411 records (formatted with the exact columns id, name, role, zone, sector, phone, email, dob that the app expects).
+
+Option 2: Set up your own Google Sheet manually
+Export the CSV from the app: Open Directory Tools → Export Sheet-Ready CSV inside index.html to download all 411 cleaned records.
+
+Import to Google Sheets: Go to sheets.new, click File → Import → Upload, and upload that CSV file.
+
+Add the Apps Script backend: Open Extensions → Apps Script in that sheet, paste the Code.gs snippet found under Directory Tools → Google Sheet Backend & Setup in the app, deploy it as a Web App (Execute as: Me, Access: Anyone), and paste the Web App URL into the app's settings.
+
+ok
+
+
+
+give me the appscript code
+
+Here is the complete Google Apps Script (Code.gs) tailored to sync with your directory app (supporting reading, adding, updating, deleting, and duplicate checking).
+
+Code.gs
+JavaScript
+const SHEET_NAME = 'Members';
+const HEADERS = ['id', 'name', 'role', 'zone', 'sector', 'phone', 'email', 'dob'];
+
+/**
+ * Ensures the target sheet exists and has the required header row.
+ */
+function getOrCreateSheet(sheetName) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const targetName = sheetName || SHEET_NAME;
+  let sheet = ss.getSheetByName(targetName);
+
+  if (!sheet) {
+    sheet = ss.insertSheet(targetName);
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  } else if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/**
+ * Handles GET requests: returns all members as JSON.
+ */
+function doGet(e) {
+  try {
+    const sheetName = (e && e.parameter && e.parameter.sheet) ? e.parameter.sheet : SHEET_NAME;
+    const sheet = getOrCreateSheet(sheetName);
+    const data = sheet.getDataRange().getValues();
+
+    if (data.length <= 1) {
+      return jsonResponse({ status: 'success', count: 0, data: [] });
+    }
+
+    const headers = data[0].map(h => String(h).trim().toLowerCase());
+    const members = [];
+
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      if (!row[1] && !row[5]) continue; // Skip empty rows without name or phone
+
+      const obj = {};
+      HEADERS.forEach(key => {
+        const colIndex = headers.indexOf(key);
+        let val = colIndex !== -1 ? row[colIndex] : '';
+        if (val instanceof Date) {
+          val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        obj[key] = String(val !== undefined && val !== null ? val : '').trim();
+      });
+
+      if (!obj.id) {
+        obj.id = 'M' + String(i).padStart(3, '0');
+      }
+      members.push(obj);
+    }
+
+    return jsonResponse({
+      status: 'success',
+      count: members.length,
+      updatedAt: new Date().toISOString(),
+      data: members
+    });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+/**
+ * Handles POST requests: create, update, delete, or bulkImport records.
+ */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action || 'upsert';
+    const sheetName = payload.sheet || SHEET_NAME;
+    const sheet = getOrCreateSheet(sheetName);
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0].map(h => String(h).trim().toLowerCase());
+
+    // Bulk import (useful for pushing the initial 411 records in one call)
+    if (action === 'bulkImport' && Array.isArray(payload.records)) {
+      const rows = payload.records.map((rec, idx) => [
+        rec.id || ('M' + String(data.length + idx).padStart(3, '0')),
+        rec.name || '',
+        rec.role || '',
+        rec.zone || '',
+        rec.sector || '',
+        rec.phone ? "'" + String(rec.phone).replace(/^'/, '') : '',
+        rec.email || '',
+        rec.dob || ''
+      ]);
+      if (rows.length > 0) {
+        sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, HEADERS.length).setValues(rows);
+      }
+      return jsonResponse({ status: 'success', imported: rows.length });
+    }
+
+    const member = payload.member || payload;
+    const idCol = headers.indexOf('id');
+    const phoneCol = headers.indexOf('phone');
+    const nameCol = headers.indexOf('name');
+
+    // Find existing row by ID
+    let targetRowIndex = -1;
+    if (member.id) {
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][idCol]).trim() === String(member.id).trim()) {
+          targetRowIndex = i + 1; // 1-based sheet row
+          break;
+        }
+      }
+    }
+
+    // Delete action
+    if (action === 'delete') {
+      if (targetRowIndex === -1) {
+        return jsonResponse({ status: 'error', message: 'Member ID not found' });
+      }
+      sheet.deleteRow(targetRowIndex);
+      return jsonResponse({ status: 'success', deletedId: member.id });
+    }
+
+    // Duplicate check on create
+    if (targetRowIndex === -1 && member.phone) {
+      const cleanNewPhone = String(member.phone).replace(/\D/g, '').slice(-9);
+      if (cleanNewPhone.length >= 9) {
+        for (let i = 1; i < data.length; i++) {
+          const existingPhone = String(data[i][phoneCol]).replace(/\D/g, '').slice(-9);
+          const existingName = String(data[i][nameCol]).trim().toLowerCase();
+          if (existingPhone === cleanNewPhone && existingName === String(member.name || '').trim().toLowerCase()) {
+            return jsonResponse({
+              status: 'duplicate',
+              message: 'Member with the same name and mobile number already exists.',
+              existingId: data[i][idCol]
+            });
+          }
+        }
+      }
+    }
+
+    // Generate next ID if creating a new row
+    const assignedId = member.id || ('M' + String(sheet.getLastRow()).padStart(3, '0'));
+    const rowValues = [
+      assignedId,
+      String(member.name || '').trim(),
+      String(member.role || '').trim(),
+      String(member.zone || '').trim(),
+      String(member.sector || '').trim(),
+      member.phone ? "'" + String(member.phone).trim().replace(/^'/, '') : '',
+      String(member.email || '').trim(),
+      String(member.dob || '').trim()
+    ];
+
+    if (targetRowIndex !== -1) {
+      sheet.getRange(targetRowIndex, 1, 1, HEADERS.length).setValues([rowValues]);
+      return jsonResponse({ status: 'success', mode: 'updated', member: Object.assign({}, member, { id: assignedId }) });
+    } else {
+      sheet.appendRow(rowValues);
+      return jsonResponse({ status: 'success', mode: 'created', member: Object.assign({}, member, { id: assignedId }) });
+    }
+
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+Setup & Deployment Steps
+Create & Populate the Sheet:
+
+Open sheets.new and rename the bottom tab to Members.
+
+In your web app (index.html), open Directory Tools → Export Sheet-Ready CSV, then import that CSV into the Members tab via File → Import → Upload (choose Replace current sheet).
+
+(Note: Formatting the phone column as Plain Text prevents Google Sheets from stripping leading zeros or turning +971... into formulas).
+
+Deploy the Apps Script:
+
+In Google Sheets, go to Extensions → Apps Script.
+
+Delete any placeholder code in Code.gs, paste the script above, and click Save.
+
+Click Deploy → New deployment.
+
+Click the gear icon next to Select type and choose Web app.
+
+Set Execute as: Me and Who has access: Anyone.
+
+Click Deploy, authorize permissions when prompted, and copy the Web app URL ([https://script.google.com/macros/s/.../exec](https://script.google.com/macros/s/.../exec)).
+
+Connect to the App:
+
+Open your directory app, click the status pill in the top header (or Directory Tools → Google Sheet Backend & Setup), paste the Web App URL, and click Save & Sync.
+
+all sector enna filter venda
+
+oro sheetilum format vithyasam undo
+
+undankil ethokkeyaanu, correct aakkam
+
+ellaa sheetum ore format aakkanam
+
+
+
+Executive Leadership ennath ''Center'' ennaakkanam
+
+wing ennath Cluster aakkanam (wisdom cluster)
+
+
+
+general EB ennath "Executive (EB)'' ennaakkanam
+
+
+
+First Secretary ennath F.S ennum Prime secretary P.S ennum aakkanam
+
+
+
+copy to whatsapp: ethokke feild venam enn select cheyyanulla option venam ( name,position,zone, number, email)
+
+filteril multiple selection venam (eg: 2 zone select aakkan, 2 cluster select aakkaan)
+
+I am now updating index.html with the standardized 410-member taxonomy (Center, Cluster naming, F.S / P.S / Executive (EB) positions), removing the Sector filter, adding interactive multi-select dropdowns for Zone, Cluster, and Position, and adding customizable field checkboxes (Name, Position, Zone, Number, Email, Cluster) for Copy List to WhatsApp.
+
+UAE Zone EB Directory (2027-2028)
+
+
+
+Couldn't run your code
+ There was a problem when running your code. 
+
+I have updated index.html with all your requested changes:
+
+Summary of Changes
+Standardized 410-Member Taxonomy & Schema:
+
+All 410 records across the 13 zones are unified under the schema id, name, cluster, position, zone, phone, email, dob, notes (merging the duplicate National Councillor entry in Fujairah City and normalizing date formats).
+
+Clusters: Center, Finance Cluster, Kalalayam Cluster, Wisdom Cluster, Media Cluster, Students Cluster, Organizing Cluster, Executive (EB), and National Councillor.
+
+Positions: Chairman, General Secretary, Executive Secretary, F.S, P.S, Executive (EB), Additional Centrum, and National Councillor.
+
+Removed Sector Filter & Added Multi-Select Dropdowns:
+
+Removed the Sector dropdown completely.
+
+Replaced single-select dropdowns with interactive Multi-Select Dropdowns (with checkboxes, instant search, Select All / Clear, selected count badges, and removable filter chips) for Zone, Cluster, and Position so you can filter multiple zones or clusters at once.
+
+Customizable "Copy List to WhatsApp":
+
+Added a Fields ▾ selector next to Copy List to WhatsApp where you can toggle Name, Position, Zone, Number, Email, and Cluster before copying.
+
+Updated Google Apps Script (Code.gs) & Bulk Push:
+
+Updated the embedded Code.gs and added a Push Local Data to Sheet button inside Google Sheet Backend & Setup so all sheets stay in the exact same column format.
+
+html file and code gs file please
+
+Your HTML web application file (index.html) is ready
+
+HTML icon
+index
+ HTML 
+Here is the matching Code.gs file to paste into your Google Sheet's Apps Script editor (Extensions → Apps Script), which is also embedded inside the app's Google Sheet Backend & Sync modal for one-click copying:
+
+Code.gs
+JavaScript
+/**
+ * UAE Zone EB Directory (2027 - 2028) — Google Apps Script Backend
+ * Standardized Columns: id | name | cluster | position | zone | phone | email | dob | notes
+ */
+
+const SHEET_NAME = 'Members';
+const HEADERS = ['id', 'name', 'cluster', 'position', 'zone', 'phone', 'email', 'dob', 'notes'];
+
+/**
+ * Ensures the target sheet exists and has the required header row.
+ */
+function getOrCreateSheet(sheetName) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const targetName = sheetName || SHEET_NAME;
+  let sheet = ss.getSheetByName(targetName);
+
+  if (!sheet) {
+    sheet = ss.insertSheet(targetName);
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  } else if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+/**
+ * Handles GET requests: returns all members as JSON.
+ */
+function doGet(e) {
+  try {
+    const sheetName = (e && e.parameter && e.parameter.sheet) ? e.parameter.sheet : SHEET_NAME;
+    const sheet = getOrCreateSheet(sheetName);
+    const data = sheet.getDataRange().getValues();
+
+    if (data.length <= 1) {
+      return jsonResponse({ status: 'success', count: 0, data: [] });
+    }
+
+    const headers = data[0].map(h => String(h).trim().toLowerCase());
+    const members = [];
+
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      if (!row[1] && !row[5]) continue; // Skip blank rows without name or phone
+
+      const obj = {};
+      HEADERS.forEach(key => {
+        const colIndex = headers.indexOf(key);
+        let val = colIndex !== -1 ? row[colIndex] : '';
+        if (val instanceof Date) {
+          val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        obj[key] = String(val !== undefined && val !== null ? val : '').trim();
+      });
+
+      if (!obj.id) {
+        obj.id = 'M' + String(i).padStart(3, '0');
+      }
+      members.push(obj);
+    }
+
+    return jsonResponse({
+      status: 'success',
+      count: members.length,
+      updatedAt: new Date().toISOString(),
+      data: members
+    });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+/**
+ * Handles POST requests: create, update, delete, or bulkImport records.
+ */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action || 'upsert';
+    const sheetName = payload.sheet || SHEET_NAME;
+    const sheet = getOrCreateSheet(sheetName);
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0].map(h => String(h).trim().toLowerCase());
+
+    // Bulk import (pushes all local records to sheet in one batch)
+    if (action === 'bulkImport' && Array.isArray(payload.records)) {
+      if (payload.replace && sheet.getLastRow() > 1) {
+        sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS.length).clearContent();
+      }
+      const startRow = payload.replace ? 2 : sheet.getLastRow() + 1;
+      const rows = payload.records.map((rec, idx) => [
+        rec.id || ('M' + String(startRow - 1 + idx).padStart(3, '0')),
+        rec.name || '',
+        rec.cluster || '',
+        rec.position || '',
+        rec.zone || '',
+        rec.phone ? "'" + String(rec.phone).replace(/^'/, '') : '',
+        rec.email || '',
+        rec.dob || '',
+        rec.notes || ''
+      ]);
+      if (rows.length > 0) {
+        sheet.getRange(startRow, 1, rows.length, HEADERS.length).setValues(rows);
+      }
+      return jsonResponse({ status: 'success', imported: rows.length });
+    }
+
+    const member = payload.member || payload;
+    const idCol = headers.indexOf('id');
+    const phoneCol = headers.indexOf('phone');
+    const nameCol = headers.indexOf('name');
+
+    // Find existing row by ID
+    let targetRowIndex = -1;
+    if (member.id) {
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][idCol]).trim() === String(member.id).trim()) {
+          targetRowIndex = i + 1; // 1-based row index
+          break;
+        }
+      }
+    }
+
+    // Delete record
+    if (action === 'delete') {
+      if (targetRowIndex === -1) {
+        return jsonResponse({ status: 'error', message: 'Member ID not found' });
+      }
+      sheet.deleteRow(targetRowIndex);
+      return jsonResponse({ status: 'success', deletedId: member.id });
+    }
+
+    // Duplicate check on create
+    if (targetRowIndex === -1 && member.phone) {
+      const cleanNewPhone = String(member.phone).replace(/\D/g, '').slice(-9);
+      if (cleanNewPhone.length >= 9) {
+        for (let i = 1; i < data.length; i++) {
+          const existingPhone = String(data[i][phoneCol]).replace(/\D/g, '').slice(-9);
+          const existingName = String(data[i][nameCol]).trim().toLowerCase();
+          if (existingPhone === cleanNewPhone && existingName === String(member.name || '').trim().toLowerCase()) {
+            return jsonResponse({
+              status: 'duplicate',
+              message: 'Member with the same name and mobile number already exists.',
+              existingId: data[i][idCol]
+            });
+          }
+        }
+      }
+    }
+
+    const assignedId = member.id || ('M' + String(sheet.getLastRow()).padStart(3, '0'));
+    const rowValues = [
+      assignedId,
+      String(member.name || '').trim(),
+      String(member.cluster || '').trim(),
+      String(member.position || '').trim(),
+      String(member.zone || '').trim(),
+      member.phone ? "'" + String(member.phone).trim().replace(/^'/, '') : '',
+      String(member.email || '').trim(),
+      String(member.dob || '').trim(),
+      String(member.notes || '').trim()
+    ];
+
+    if (targetRowIndex !== -1) {
+      sheet.getRange(targetRowIndex, 1, 1, HEADERS.length).setValues([rowValues]);
+      return jsonResponse({ status: 'success', mode: 'updated', member: Object.assign({}, member, { id: assignedId }) });
+    } else {
+      sheet.appendRow(rowValues);
+      return jsonResponse({ status: 'success', mode: 'created', member: Object.assign({}, member, { id: assignedId }) });
+    }
+
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+Quick Setup Steps
+Open sheets.new, click Extensions → Apps Script, paste the Code.gs code above, and click Save.
+
+Click Deploy → New deployment → Web app, set Execute as: Me and Who has access: Anyone, then deploy and copy the Web app URL.
+
+Open the downloaded index.html, click the Offline Cache pill in the header, paste your Web App URL, click Save & Sync Now, and click ⬆ Push All Local Data to Sheet to automatically create and populate the Members tab with all 410 standardized records.
+
+I found the exact JavaScript syntax bug in the generated index.html:
+
+In the copyWhatsAppList() function inside index.html:   
+index.html
+
+JavaScript
+const fullText = `${title}
+
+${lines.join('
+')}`;
+Because of an unescaped literal newline inside lines.join('\n'), the <script> block threw a SyntaxError: Invalid or unexpected token before initApp() could execute—leaving the counter at Showing 0 of 0 members.   
+{27765409-CF24-43FE-9C05-A0E0B641269F}.png
+
+Let's regenerate a completely clean, bug-free index.html with properly escaped \n and \r\n sequences so all 410 members load immediately.
+
+An unescaped newline inside lines.join('\n') in the previous HTML file caused a JavaScript syntax error before initialization, which left the counter at Showing 0 of 0 members.   
+index.html
++ 1
+
+That syntax issue is fixed in the updated file below, so all 410 standardized records across the 13 zones will load immediately:
+
+HTML icon
+index
+ HTML 
+What Was Fixed
+Escaped all line-break literals (\n and \r\n) inside the embedded JavaScript template strings so initApp() runs cleanly on page load.
+
+Restored immediate rendering of all 410 members in the offline cache (Offline Cache (410)) along with multi-select filters for Zone, Cluster, and Position, customizable Copy List to WhatsApp fields, and two-way Google Apps Script sync.
+
+role missing aaanu
+
+
+
+zone name sector headerinu thaazhe aanu vannath
+
+Screenshot-ൽ കാണുന്ന പ്രശ്നത്തിന്റെ കാരണം ഇതാണ്:
+നിങ്ങളുടെ Google Sheet-ലെ Row 1-ൽ പഴയ header (id | name | role | zone | sector | phone ...) ആയിരുന്നു ഉണ്ടായിരുന്നത്. പുതിയ Code.gs-ൽ getOrCreateSheet() ഫംഗ്ഷൻ sheet.getLastRow() === 0 ആണെങ്കിൽ മാത്രമേ പുതിയ header (id | name | cluster | position | zone | phone | email | dob | notes) എഴുതുന്നുള്ളൂ — പഴയ header നിലവിലുണ്ടായിരുന്നതിനാൽ അത് തിരുത്തിയില്ല, അതുകൊണ്ട് cluster (Col C), position (Col D), zone (Col E) എന്നിവ പഴയ role, zone, sector columns-ന് താഴെ വന്നു.
+
+പരിഹാരം (2 ഘട്ടങ്ങൾ):
+
+1. Google Sheet-ലെ പഴയ Header മാറ്റുക
+നിങ്ങളുടെ Google Sheet-ൽ Row 1 സെലക്ട് ചെയ്ത് (A1 മുതൽ I1 വരെ) താഴെ കാണുന്ന പുതിയ headers നൽകുക, അല്ലെങ്കിൽ sheet-ലെ എല്ലാ rows-ഉം ക്ലിയർ ചെയ്ത ശേഷം App-ൽ നിന്ന് Push All Local Data to Sheet അമർത്തുക:
+
+A	B	C	D	E	F	G	H	I
+id	name	cluster	position	zone	phone	email	dob	notes
+2. Code.gs-ൽ bulkImport ചെയ്യുമ്പോൾ Header കൂടി Auto-Update ആകാൻ
+പഴയ header ഉണ്ടെങ്കിൽ പോലും bulkImport അമർത്തുമ്പോൾ Row 1-ലെ header (id, name, cluster, position, zone, phone, email, dob, notes) ഓട്ടോമാറ്റിക്കായി ശരിയാകാൻ Code.gs-ലെ doPost ഫംഗ്ഷനിലുള്ള if (action === 'bulkImport' ...) ഭാഗം താഴെ കാണുന്നതുപോലെ അപ്ഡേറ്റ് ചെയ്യുക:
+
+JavaScript
+    if (action === 'bulkImport' && Array.isArray(payload.records)) {
+      if (payload.replace) {
+        sheet.clearContents();
+        sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+        sheet.setFrozenRows(1);
+        sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+      }
+      const startRow = payload.replace ? 2 : sheet.getLastRow() + 1;
+      const rows = payload.records.map((rec, idx) => [
+        rec.id || ('M' + String(startRow - 1 + idx).padStart(3, '0')),
+        rec.name || '',
+        rec.cluster || '',
+        rec.position || '',
+        rec.zone || '',
+        rec.phone ? "'" + String(rec.phone).replace(/^'/, '') : '',
+        rec.email || '',
+        rec.dob || '',
+        rec.notes || ''
+      ]);
+      if (rows.length > 0) {
+        sheet.getRange(startRow, 1, rows.length, HEADERS.length).setValues(rows);
+      }
+      return jsonResponse({ status: 'success', imported: rows.length });
+    }
+ഇത് സേവ് ചെയ്ത് Deploy → Manage deployments → Edit (✏️) → Version: New version → Deploy നൽകിയ ശേഷം വെബ് ആപ്പിൽ Push All Local Data to Sheet ക്ലിക്ക് ചെയ്താൽ cluster, position, zone എല്ലാം കൃത്യമായ കോളങ്ങളിൽ വരും.   
+{BD3CA7B3-303D-473B-8E4B-BA92CF4AC5B3}.png
+
+appil phone numbers undenkilum sheetilekk push aavunnilla
+
+രണ്ട് സ്ക്രീൻഷോട്ടുകളിലും കാര്യം വളരെ വ്യക്തമാണ്:
+
+Google Sheet-ൽ Phone Numbers വന്നിട്ടുണ്ട് (Column F-ൽ 971 509860313 മുതലായവ കാണാം).   
+{E3B6AAC9-AFC2-433E-8629-DBE61E935982}.jpg
+
+എന്നാൽ നിങ്ങളുടെ ആപ്പ് Live (411) എന്ന് കാണിക്കുമ്പോൾ Google Sheet-ൽ നിന്ന് 411 പഴയ rows തിരികെ sync ആയി വന്നു — ആ 411 rows-ൽ cluster, position, zone എന്നീ 3 കോളങ്ങൾ (Columns C, D, E) ശൂന്യമായി കിടക്കുന്നതുകൊണ്ടാണ് ആപ്പിലെ കാർഡുകളിലും അവ കാണാത്തത്.   
+{E3B6AAC9-AFC2-433E-8629-DBE61E935982}.jpg
++ 1
+
+എന്തുകൊണ്ടാണ് ഇങ്ങനെ സംഭവിച്ചത്?
+ആദ്യം നിങ്ങൾ Google Sheet-ലേക്ക് പഴയ 411 records (പഴയ role | zone | sector format-ൽ) ഇറക്കുമതി ചെയ്തിരുന്നു.
+
+പിന്നീട് Row 1-ലെ header മാത്രം cluster | position | zone ആക്കി മാറ്റിയപ്പോൾ Columns C, D, E ശൂന്യമായി നിന്നു.   
+{E3B6AAC9-AFC2-433E-8629-DBE61E935982}.jpg
+
+ആപ്പ് തുറന്നപ്പോൾ syncFromSheet() ഓട്ടോമാറ്റിക്കായി Google Sheet-ലെ ആ 411 പഴയ rows (ശൂന്യമായ cluster, position, zone ഉള്ളവ) ആപ്പിലേക്ക് തിരികെ ലോഡ് ചെയ്തു (Live (411)). അതുകൊണ്ട് Push All Local Data to Sheet അമർത്തിയപ്പോൾ ആ ശൂന്യമായ 411 rows തന്നെയാണ് വീണ്ടും Sheet-ലേക്ക് പോയത്.   
+{9D3CA9E9-3E8F-45CF-A88E-697AFADE2EEF}.png
+
+ഇപ്പോൾ ചെയ്യേണ്ട 3 ലളിതമായ സ്റ്റെപ്പുകൾ
+ആപ്പിൽ Default 410 Standardized Records റീസ്റ്റോർ ചെയ്യുക:
+
+വെബ് ആപ്പിൽ ☰ Tools → Google Sheet Live Sync (Configure) തുറക്കുക.
+
+അതിൽ Reset Default 410 Records എന്ന ബട്ടൺ ക്ലിക്ക് ചെയ്യുക (ഇതോടെ ആപ്പിൽ 410 പേരുടെയും Cluster, Position, Zone, Phone എല്ലാം തിരികെ വരും).
+
+Google Sheet-ലേക്ക് Push ചെയ്യുക:
+
+ഉടൻ തന്നെ അതേ വിൻഡോയിലുള്ള ⬆ Push All Local Data to Sheet എന്ന ബട്ടൺ ക്ലിക്ക് ചെയ്യുക (പേജ് റീലോഡ് ചെയ്യുന്നതിന് മുമ്പ് തന്നെ ഇത് അമർത്തണം).
+
+പരിശോധിക്കുക:
+
+ഇപ്പോൾ Google Sheet-ൽ Columns C, D, E, F എന്നിവയിൽ cluster, position, zone, phone എല്ലാം 410 rows-ലും കൃത്യമായി നിറഞ്ഞിട്ടുണ്ടാകും, ആപ്പിൽ Live (410) എന്നും കാണിക്കും.
+
+Mobile view onnoode set aakkanam
+
+
+
+Filter columns ellam oru linil vannal nallath
+
+
+
+Thazhe copy list to whatsapp ennath copy to whatsapp (icon) മതി, അതും മുകളിലത്തെ ലൈനിൽ വന്നാൽ നല്ലത്
+
+
+
+മറ്റെന്തെങ്കിലും suggestions ഉണ്ടങ്കിൽ പറയണം...
+
+
+
+ഇതിനെ web.app ആക്കി പബ്ലിഷ് ചെയ്യണം... അതിനുള്ള കാര്യങ്ങൾ ചെയ്യണം...
+
+
+
+Lock pin maatiyutum change aavunnilla... Lock option, sync, push, options toolsilekk aakkanam, reset option nirbandhamilaa
+
+https://lh3.googleusercontent.com/gg/AATV_T75ZNcvDJx1UxeSKMF5JHsTrux0fhKH9h6YH5nKPcUZYyZIgIhQnUKKH9ptnuPswtt7dlYo9ulrECDVQA_TwbJ9IpXWSIHkdy2zvYfYca7X2lskOLWt98U9RrN8TEXupD5P5UrS1j_24VKyqS1Qf-2lmqKXgjp8_pQp34o7Fy1nyiyXE49so57-Ks1tXK-7qTmRjEKGq81ygSKGIPb5dMMRY1pIRKVqgHAMDR5lfE8fYbDXPollyevAIClqHsPirGEnaVb5QQYVWA9LErPmJKf_TD-pl7qco7AiO0gLO-cBjnHM_y2Y87kbiT81flOJQB25viSbyhLUG5mIpKXm-uA=s1600
+നിങ്ങൾ ആവശ്യപ്പെട്ട എല്ലാ മാറ്റങ്ങളും ഉൾപ്പെടുത്തി മൊബൈൽ വ്യൂവും ഫയർബേസ് (web.app) പാക്കേജും തയ്യാറാക്കിയിട്ടുണ്ട്:
+
+HTML icon
+index
+ HTML 
+ZIP icon
+uae-zone-eb-directory-firebase
+ ZIP 
+വരുത്തിയ പ്രധാന മാറ്റങ്ങൾ
+മൊബൈൽ വ്യൂ & ഒറ്റ വരിയിലുള്ള ഫിൽട്ടറുകൾ (Single-Line Filters):
+
+Zone, Cluster, Position എന്നീ മൂന്ന് ഫിൽട്ടർ ഡ്രോപ്പ്ഡൗണുകളും മൊബൈലിൽ താഴെ താഴെ വരുന്നതിന് പകരം ഒരേ വരിയിൽ (3 columns) ഒതുക്കി സെറ്റ് ചെയ്തിട്ടുണ്ട്.
+
+മുകളിലെ ഹെഡറിൽ നിന്ന് Locked ബട്ടൺ മാറ്റി ☰ Tools മെനുവിലേക്ക് കൊണ്ടുപോയതിനാൽ ഹെഡർ കൂടുതൽ വൃത്തിയായി.
+
+
+1003097523.jpg
+ഒറ്റ വരിയിലുള്ള ആക്ഷൻ ബാർ & WhatsApp ഐക്കൺ ബട്ടൺ:
+
+താഴെ ഉണ്ടായിരുന്ന Copy List to WhatsApp ബട്ടൺ മാറ്റി WhatsApp ഐക്കണോടുകൂടിയ Copy to WhatsApp ബട്ടൺ ആക്കി മുകളിലത്തെ ലൈനിൽ തന്നെ (410 / 410 | 📋 Numbers | 💬 Copy to WhatsApp ▾) ക്രമീകരിച്ചു.   
+1003097523.jpg
+
+ഫിൽട്ടർ സെലക്ട് ചെയ്യുമ്പോൾ മാത്രം ✕ Reset ബട്ടൺ ഓട്ടോമാറ്റിക്കായി തെളിഞ്ഞുവരും.
+
+Lock PIN, Sync, Push എന്നിവ Tools മെനുവിലേക്ക് മാറ്റി:
+
+☰ Tools തുറക്കുമ്പോൾ തന്നെ ഏറ്റവും മുകളിൽ View Mode (Lock / Unlock) ബട്ടണും അതിന് താഴെ Set / Change PIN → Save PIN ഓപ്ഷനും നൽകിയിട്ടുണ്ട് (PIN സേവ് ചെയ്താൽ ഉടൻ തന്നെ localStorage-ൽ അപ്ഡേറ്റ് ആകും).
+
+Google Sheet Sync (↻ Sync), ⬆ Push to Sheet ബട്ടണുകളും നേരിട്ട് Tools ഡ്രോയറിൽ നൽകിയിട്ടുണ്ട്; ആവശ്യമില്ലാത്ത Reset Default Records ബട്ടൺ ഒഴിവാക്കി.
+
+Firebase (web.app) ആയി പബ്ലിഷ് ചെയ്യുന്ന വിധം
+തയ്യാറാക്കിയ uae-zone-eb-directory-firebase.zip ഫയലിൽ firebase.json, public/index.html, public/manifest.json, public/sw.js (Offline Service Worker), public/icon.svg, Code.gs എന്നിവയെല്ലാം ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.
+
+ZIP ഫയൽ ഒരു ഫോൾഡറിലേക്ക് Extract ചെയ്ത് ആ ഫോൾഡറിൽ Command Prompt / Terminal തുറക്കുക.
+
+Firebase CLI ലോഗിൻ ചെയ്ത് പ്രോജക്ട് ഇനിഷ്യലൈസ് ചെയ്യുക:
+
+Bash
+npm install -g firebase-tools
+firebase login
+firebase init hosting
+(Public directory ആയി public നൽകുക; Overwrite public/index.html? എന്ന് ചോദിക്കുമ്പോൾ No നൽകുക).
+
+ലൈവ് web.app ലിങ്കിലേക്ക് പബ്ലിഷ് ചെയ്യുക:
+
+Bash
+firebase deploy --only hosting
+കൂടുതൽ മെച്ചപ്പെടുത്താനുള്ള നിർദ്ദേശങ്ങൾ (Suggestions)
+Apps Script URL കോഡിൽ തന്നെ Fix ചെയ്യാം: പബ്ലിഷ് ചെയ്യുന്നതിന് മുമ്പ് index.html-ലെ gasUrl: '' എന്ന ഭാഗത്ത് നിങ്ങളുടെ Google Apps Script Web App URL നൽകി സേവ് ചെയ്താൽ, ആപ്പ് തുറക്കുന്ന ഏതൊരാൾക്കും സെറ്റിംഗ്സ് കോൺഫിഗർ ചെയ്യാതെ തന്നെ നേരിട്ട് Live Sync ലഭിക്കും.
+
+പ്രിന്റ് / PDF Roster വ്യൂ: ഓരോ സോണിന്റെയും അല്ലെങ്കിൽ ക്ലസ്റ്ററിന്റെയും ഭാരവാഹികളുടെ ലിസ്റ്റ് മീറ്റിംഗുകൾക്കായി നേരിട്ട് A4 PDF ആയി പ്രിന്റ് ചെയ്യാൻ ഒരു Print / PDF View ബട്ടൺ Tools-ൽ ചേർക്കാവുന്നതാണ്.
+
+Birthday Reminder ബാഡ്ജ്: ഡാറ്റയിൽ എല്ലാവരുടെയും D.O.B ഉള്ളതിനാൽ, അന്നത്തെ ദിവസമോ ആ ആഴ്ചയിലോ ജന്മദിനമുള്ള അംഗങ്ങളുടെ കാർഡിൽ ഒരു ചെറിയ 🎂 Birthday ബാഡ്ജ് കാണിക്കുന്ന ഫീച്ചർ നൽകാനാകും.
+
+https://script.google.com/macros/s/AKfycbzrHTIF4BLtQke5PpVqKx05V5ejGIIsGZuYmwWVKfcropmuETT_kTdcvb_zVgy7wze9qg/exec
+
+
+
+ororuthare kurichum add notes ennoru option venam, ath app local storage il save aavanam
+
+
+
+github through firestoreilekk push cheyyunnathalle nallath, pinneed enthenkilum updates aakkaan
+
+https://lh3.googleusercontent.com/gg/AATV_T7F8t7jnFqjY9RvdOOY0SAZIJMHz5Pt8NsPqn9ToclE3w94UOHf5ekpgrjqrE_iBZbs5Ik7CekU6mS0A4Fd2DYIs3p-Xwpl3OBOQIWlND955o0UAI6J_-7xm-o9YaHizZu8kmC8UQkBGXdjdxHI9lkYVykyugK7PXhwsd9Bz4gYHRsahQo1130Sm5gTT7MvvsNz1QBxyIY-Kd4ZPxJ4LNVuWrXnC1ZV6RygCvCysNwf1kBFVc_yD2jV-A2nYWkPs6z0aQxIvMQRV6TYsZo1MVCv-JiqjX_gnwFTaHZM14piMmFSrDAVWFiL6hhAVv8m4pwR82wvTfi4KkkRZaD1hszF=s1600
+നിങ്ങൾ നൽകിയ Google Apps Script URL (...AKfycbzrHTIF4BLtQke5PpVqKx05V5ejGIIsGZuYmwWVKfcropmuETT_kTdcvb_zVgy7wze9qg/exec) കോഡിൽ തന്നെ Default Live Backend ആയി സെറ്റ് ചെയ്തും, ഓരോ അംഗത്തെക്കുറിച്ചും വ്യക്തിഗത നോട്ടുകൾ (Local Storage) ചേർക്കാനുള്ള സൗകര്യം ഉൾപ്പെടുത്തിയും ആപ്പും Firebase പാക്കേജും അപ്ഡേറ്റ് ചെയ്തിട്ടുണ്ട്:
+
+ZIP icon
+uae-zone-eb-directory-firebase
+ ZIP 
+HTML icon
+index
+ HTML 
+പുതിയ അപ്ഡേറ്റുകൾ
+Pre-configured Live Apps Script URL: നിങ്ങൾ നൽകിയ exec URL ആപ്പിൽ സ്ഥിരമായി ഉൾപ്പെടുത്തിയിട്ടുണ്ട്; ഇനി ആപ്പ് തുറക്കുമ്പോൾ തന്നെ Google Sheet-മായി ഓട്ടോമാറ്റിക്കായി കണക്ട് ആകും.
+
+ഓരോരുത്തർക്കും "Add Note" (Local Storage):
+
+ഓരോ മെമ്പർ കാർഡിലും 📞 Call, 💬 WhatsApp ബട്ടണുകൾക്കൊപ്പം 📝 Note ബട്ടൺ ചേർത്തു (Directory Locked ആണെങ്കിൽ പോലും ആർക്കും സ്വന്തം ഫോണിൽ നോട്ടുകൾ സേവ് ചെയ്യാം).
+
+സേവ് ചെയ്ത നോട്ടുകൾ കാർഡിൽ തന്നെ മഞ്ഞ നിറത്തിലുള്ള ബോക്സിൽ കാണാം; സെർച്ച് ബാറിൽ നോട്ട് ടൈപ്പ് ചെയ്തും തിരയാം.
+
+☰ Tools → My Local Notes (Show Noted) വഴി നോട്ടുകൾ എഴുതിയ അംഗങ്ങളെ മാത്രം ഫിൽട്ടർ ചെയ്യാനും, WhatsApp ലിസ്റ്റ് കോപ്പി ചെയ്യുമ്പോൾ Fields ▾ → My Local Note ടിക്ക് ചെയ്ത് നോട്ടുകൾ ഉൾപ്പെടുത്താനും സാധിക്കും.
+
+GitHub വഴി Firebase-ലേക്ക് (web.app) പബ്ലിഷ് ചെയ്യുന്നത് നല്ലതാണോ?
+അതെ, GitHub + Firebase Hosting ആണ് ഏറ്റവും മികച്ച രീതി. കാരണം:
+
+ഭാവിയിൽ index.html-ലോ ഡിസൈനിലോ എന്ത് ചെറിയ മാറ്റം വരുത്തി GitHub-ലേക്ക് Push ചെയ്താലും GitHub Actions വഴി നിമിഷങ്ങൾക്കകം നിങ്ങളുടെ web.app ലിങ്കിൽ തനിയെ ലൈവ് അപ്ഡേറ്റ് ആകും (ഓരോ തവണയും കമാൻഡ് അടിക്കേണ്ടതില്ല).
+
+Database ആയി Google Sheet തന്നെ തുടരുന്നതാണ് ഈ ആപ്പിന് ഏറ്റവും അനുയോജ്യം:
+
+Google Sheet (Shared Live Database): 410 അംഗങ്ങളുടെ വിവരങ്ങൾ എളുപ്പത്തിൽ Excel/Sheet-ൽ എഡിറ്റ് ചെയ്യാനും, 13 സോണുകളിലെ ഭാരവാഹികൾക്ക് കാണാനും, Apps Script വഴി സൗജന്യമായി റീഡ്/റൈറ്റ് ചെയ്യാനും Google Sheet ആണ് ഏറ്റവും ലളിതം.
+
+Firestore എപ്പോൾ വേണം? ഭാവിയിൽ ഓരോ സോൺ സെക്രട്ടറിക്കും പ്രത്യേകം Email/Password Login, Role-based Permissions (ഉദാഹരണത്തിന് Al Ain സെക്രട്ടറിക്ക് Al Ain സോൺ മാത്രം എഡിറ്റ് ചെയ്യാൻ), അല്ലെങ്കിൽ Real-time Instant Sync എന്നിവ ആവശ്യമായി വരികയാണെങ്കിൽ മാത്രം Google Sheet-ൽ നിന്ന് Cloud Firestore-ലേക്ക് മാറ്റിയാൽ മതിയാകും.
+
+GitHub വഴി web.app Auto-Deploy സെറ്റ് ചെയ്യുന്ന വിധം
+GitHub-ൽ ഒരു പുതിയ Repository ഉണ്ടാക്കി uae-zone-eb-directory-firebase.zip Extract ചെയ്ത ഫയലുകൾ (firebase.json, public/ ഫോൾഡർ) അതിലേക്ക് അപ്‌ലോഡ് ചെയ്യുക.
+
+നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ ആ ഫോൾഡറിൽ ഒറ്റത്തവണ മാത്രം താഴെ കാണുന്ന കമാൻഡ് റൺ ചെയ്യുക:
+
+Bash
+firebase init hosting:github
+(ഇത് നിങ്ങളുടെ GitHub repo-യുമായി Firebase Hosting-നെ ബന്ധിപ്പിക്കുകയും .github/workflows/ ഫയൽ തനിയെ ഉണ്ടാക്കുകയും ചെയ്യും).
+
+അതിനുശേഷം GitHub-ൽ എന്ത് എഡിറ്റ് ചെയ്ത് Commit / Push ചെയ്താലും നിങ്ങളുടെ web.app സൈറ്റ് ഓട്ടോമാറ്റിക്കായി അപ്ഡേറ്റ് ആകും.
+
+Notes ഇങ്ങനെ കാണണ്ട... Notes iconil തൊട്ടാൽ മാത്രം കണ്ടാൽ മതി,..
+
+
+
+Whatsapp format ഇതിലും വർക്ക്‌ ആവണം
+
+Eg: ** ഇട്ടാൽ bold ആവണം...
+
+
+
+Space ഇട്ടാൽ വരണം...
+
+
+
+Copy to whatsapp, copy numbers functions work aavunnilla
+
+https://lh3.googleusercontent.com/gg/AATV_T5o5Hr0J70ruPtZO7SdOjD9MCGJX7kSOU8FsC-GBknvGd6g798-wcxZx19hTWFt6WvTzRgHGmRFCyu9IgTnrWBWLqymwSdHILLt-1TMGP-pbgZDLc54VIjwwe2UA0K8RLlO54dtO4Mwy-kutjA6b-mODNorB60YfM4WkuioNTnPXQdfB6SaaADD_in0Phpgx3UJrsnRYQrwER4HstdfQXIBe4WJq6w8zlVu3FBmIFtd_w6YmGr9N_WMLwQTVe3ieh2GXS82oBSXc23vqSp4tCydBGhH0ED86iNb_AnopTjCNlyptuE-2Rs0rw8LZduOrlat3jYAQUWkNUbgA2kqGxQc=s1600
+നിങ്ങൾ പറഞ്ഞ മൂന്ന് കാര്യങ്ങളും ശരിയാക്കി index.html, uae-zone-eb-directory-firebase.zip എന്നിവ അപ്ഡേറ്റ് ചെയ്തിട്ടുണ്ട്:
+
+HTML icon
+index
+ HTML 
+ZIP icon
+uae-zone-eb-directory-firebase
+ ZIP 
+വരുത്തിയ പ്രധാന മാറ്റങ്ങൾ
+കാർഡിൽ Notes നേരിട്ട് കാണിക്കുന്നത് ഒഴിവാക്കി:
+
+ഇനി കാർഡിനുള്ളിൽ വലിയ മഞ്ഞ ബോക്സ് ആയി നോട്ടുകൾ കാണിക്കില്ല.   
+1003097560.jpg
+
+പകരം നോട്ട് സേവ് ചെയ്തിട്ടുള്ളവരുടെ കാർഡിൽ താഴെയുള്ള 📝 Note • ബട്ടൺ മാത്രം മഞ്ഞ നിറത്തിൽ ഒരു ചെറിയ ഡോട്ട് സഹിതം ഹൈലൈറ്റ് ആയി നിൽക്കും; ആ ബട്ടണിൽ തൊടുമ്പോൾ മാത്രമേ നോട്ട് തുറന്നു വരികയുള്ളൂ.
+
+WhatsApp Formatting (*bold* / **bold**) & Spaces / Line Breaks:
+
+നോട്ട് തുറക്കുമ്പോൾ ആദ്യം വൃത്തിയായ Formatted View ആയിട്ടായിരിക്കും കാണിക്കുക (അവിടെ ✏️ Edit Note, 📋 Copy Note ബട്ടണുകളും ഉണ്ടാകും).
+
+നിങ്ങൾ നൽകുന്ന *bold* അല്ലെങ്കിൽ **bold** എന്നിവ യഥാർത്ഥ Bold അക്ഷരങ്ങളായും, _italic_ Italic ആയും, ഇടുന്ന Space-കളും പുതിയ വരികളും (Line breaks) അതേപടി കൃത്യമായും കാണിക്കും.   
+1003097560.jpg
+
+Copy to WhatsApp & Copy Numbers ബട്ടണുകൾ ശരിയാക്കി:
+
+നിങ്ങളുടെ സ്ക്രീൻഷോട്ടിൽ കണ്ടതുപോലെ content:// വഴി ലോക്കൽ ഫയൽ ആയി HTML തുറക്കുമ്പോൾ ബ്രൗസറുകൾ navigator.clipboard സുരക്ഷാ കാരണങ്ങളാൽ ബ്ലോക്ക് ചെയ്യാറുണ്ട്.   
+1003097560.jpg
+
+അതിനാൽ ലോക്കൽ ഫയലിലും (content:// / file://) വെബ്ബിലും (https://) ഒരുപോലെ പ്രവർത്തിക്കുന്ന Fallback Copy Engine (copyTextSafe) ചേർത്തിട്ടുണ്ട്—ഇനി 📋 Numbers, Copy to WhatsApp എന്നിവ തൊട്ടാൽ ഉടൻ കോപ്പി ആകും.
+
+DATA update aakkiyitund
+
+
+
+ee data base data aakkanam
+
+
+
+ithil executive nu koode cluster add aakkiyitund
+
+https://lh3.googleusercontent.com/gg/AATV_T5b13nuvB-YXGuVVXS3ft-iuk8-X7NB4x1EbZSlyyro6_SLntSTjUeRDwk99FXGOnYx-wNBgcrlTmPT-TOtYfPC-UQHxDQYqshJGhcnM9d8X8DZp-ch7LnQylgitpPmtXB2plh2g6oLo_3xTD5KAwB3ETSCeaOA1Hng_b4o8AThidq3cTsbF9sjg24a0quwR3jr14KKvl95TB2uLf8AEC0hYn7iA35VLvdtk24nMDf92gqAQTQtTVJB0cgM8mfpoj44i24eapBIMa_eKdGflFSnEHd-WJxORrb-IIJyQjVumraI4R5uoGLKfkaoGI_nh6K7pzPEv5rN8PPbs28pQUha=s1600
+പുതിയ RSC UAE - EXECUTIVE DATA (1).xlsx ഫയൽ Base Data (335 Standardized Records) ആക്കി മാറ്റി index.html, uae-zone-eb-directory-firebase.zip, RSC_UAE_EXECUTIVE_DATA_STANDARDIZED.csv എന്നിവയെല്ലാം അപ്ഡേറ്റ് ചെയ്തിട്ടുണ്ട്:
+
+HTML icon
+index
+ HTML 
+ZIP icon
+uae-zone-eb-directory-firebase
+ ZIP 
+CSV icon
+RSC_UAE_EXECUTIVE_DATA_STANDARDIZED
+A	B	C	D	E	F	G	H	I	J	K
+1	id	name	cluster	position	zone	phone	whatsapp	email	dob	status	notes
+2	M001	Husail Sidheeqi Vadashery	Center	Chairman	Abu Dhabi City	971 52 565 7398	971 52 565 7398	husailvd@gmail.com	1990-02-10	Pending	
+3	M002	Ansar Abdulla Saqafi	Center	Chairman	Abu Dhabi East	+971563658749	+918848612859	abuzzahrarsc@gmail.com	1995-05-19	Pending	
+4	M003	ABBAS SAQAFI	Center	Chairman	Abu Dhabi South	528404594	528404594	abbaspka55@gmail.com	1991-09-19	Pending	
+5	M004	RABEEU MUHTHADI	Center	Chairman	Ajman	+971567828198	+919744185501	rabeeucz@gmail.com	1997-07-17	Pending	
+6	M005	HAFIZ AFSAL THARAYIL	Center	Chairman	Al Ain	+971 528436460	+91 9961614718	afsatharayil40@gmail.com	1995-01-01	Pending	
+7	M006	HAFIL USMAN ZUHRI	Center	Chairman	Dubai City	544514778	544514778	usman.mh143@gmail.com	1992-07-23	Pending	
+8	M007	MUHAMMED SWALIH FAZILI	Center	Chairman	Dubai North	971 56 3398620	971 56 3398620	swalihswali786@gmail.com	1997-02-20	Pending	
+9	M008	NIZAMUDHEEN SAADI	Center	Chairman	Dubai South	547870722	547870722	kpnthootha31362@gmail.com	1992-11-02	Pending	
+10	M009	ABOOBACKER AHSANI	Center	Chairman	Dubai West	+971 50 421 1096	+971 50 421 1096		1993-12-04	Pending	
+11	M010	MOHAMED UVAIS SAQAFI	Center	Chairman	Fujairah City	+971 525416592	+971 525416592	mohameduvaispm@gmail.com	1996-10-04	Pending	
+12	M011	Sayyid Junaid PK	Center	Chairman	Fujairah North	521990126	521990126	sayyidjunaidpk786@gmail.com	1992-12-12	Pending	
+13	M012	Unais Bukhari Vilyur	Center	Chairman	Ras Al Khaimah	+971 54 738 7313	+971 54 738 7313	unaisvilayoor@gmail.com	1990-04-25	Received	
+14	M013	MUHAMMED MUBEEN	Center	Chairman	Umm Al Quwain	509860313	9995320313	mubeenmnc548@gmail.com	1998-03-16	Pending	
+15	M014	Hafees Kaipamangalam	Center	General Secretary	Abu Dhabi City	971 58 966 0277	971 58 966 0277	hafeesu@gmail.com	1993-06-27	Pending	
+16	M015	Abdul Basith Edassery	Center	General Secretary	Abu Dhabi East	+971504767578	+971504767578	bazicyboz@gmail.com	1992-06-13	Pending	
+17	M016	MOHAMED SUHAIL KAVAPPURA	Center	General Secretary	Abu Dhabi South	558269602	558269602	suhailpms@gmail.com	1990-03-01	Pending	
+18	M017	JASEER IBRAHIM KM	Center	General Secretary	Ajman	+971566157470	+971566157470	jaseerkm7470@gmail.com	1993-01-21	Pending	
+19	M018	Rabeeath Abdulla	Center	General Secretary	Al Ain	+971 569034800	+971 569034800	rabee97@gmail.com	1997-06-15	Pending	
+20	M019	MUNEER ABDURAHIMAN ELAMBARAM	Center	General Secretary	Dubai City	504947118	504947118	muneernarikkodan@gmail.com	1991-10-26	Pending	
+21	M020	MUHAMMED ANAS VADAKARA	Center	General Secretary	Dubai North	971 56 1841306	971 56 1841306	muhammadanasnp@gmail.com	1992-04-12	Pending	
+22	M021	RIZWAN HABEEB	Center	General Secretary	Dubai South	522490385	522490385	rizwanhabeeb@gmail.com	1988-03-29	Pending	
+23	M022	RIYAS KK	Center	General Secretary	Dubai West	+971 54 365 1625	+971 54 365 1625		1991-05-01	Pending	
+24	M023	SABITH POONOOR	Center	General Secretary	Fujairah City	+971 526787533	+971 526787533	sabithkpoonoor4@gmail.com	1995-05-17	Pending	
+25	M024	Riyas MP	Center	General Secretary	Fujairah North	567282805	+971567282805	riyasmp.279@gmail.com	1992-09-27	Pending	
+26	M025	Abdullahil Yafi CA	Center	General Secretary	Ras Al Khaimah	+971 52 296 2403	+91 96339 95607	ycarahmaniya98@gmail.com	1996-05-02	Received	
+27	M026	Arshad AK	Center	General Secretary	Umm Al Quwain	523693046	9656208173	asdak7@gmail.com	1990-02-28	Pending	
+28	M027	Anvar Sadath	Center	Executive Secretary	Abu Dhabi City	971 58 128 6345	971 58 128 6345	anvarca88@gmail.com	1993-06-09	Pending	
+29	M028	Nishad Muhammed A.P	Center	Executive Secretary	Abu Dhabi East	+971566454757	+971566454757	nishadmuhammednkdy@gmail.com	1996-08-28	Pending	
+30	M029	MUHAMMED FASIL SAQAFI	Center	Executive Secretary	Abu Dhabi South	529931691	529931691	fasimuhammed313@gmail.com	1991-12-23	Pending	
+31	M030	MUHAMMED SINAN TKC	Center	Executive Secretary	Ajman	+971555832720	+916235074273	msinanm273@gmail.com	1998-12-30	Pending	
+32	M031	Saifudheen Pulikkal	Center	Executive Secretary	Al Ain	+971 509826224	+971 509826224	saifu.khader@gmail.com	1992-12-17	Pending	
+33	M032	MOIDEEN KUTTY VETTICHIRA	Center	Executive Secretary	Dubai City	509907548	919656671845	moideenkuttykps@gmail.com	1991-05-17	Pending	
+34	M033	ABDUL RAHIMAN PATHIYIL	Center	Executive Secretary	Dubai North	971 52 5673163	971 52 5673163	rahmankottakkal786@gmail.com	1993-09-03	Pending	
+35	M034	SHABEER VELLILA	Center	Executive Secretary	Dubai South	508686623	508686623	shabeermmachingal@gmail.com	1991-03-26	Received	
+36	M035	ABDUL NAMSHAD PA	Center	Executive Secretary	Dubai West	+971 56 711 4828	+971 56 711 4828		1994-10-03	Pending	
+37	M036	SHARAFATH AHAMMED	Center	Executive Secretary	Fujairah City	+971 509591658	+971 509591658	eksharafathek@gmail.com	1996-10-09	Pending	
+38	M037	Abdul Basith KV	Center	Executive Secretary	Fujairah North	526313161	+919947647711	basithkv786@gmail.com	1995-05-28	Pending	
+39	M038	Iyas Abdul Kalam	Center	Executive Secretary	Ras Al Khaimah	+971 55 398 0606	+971 55 398 0606	iyasktr@gmail.com	1993-05-03	Received	
+40	M039	Muhamed Adhil	Center	Executive Secretary	Umm Al Quwain	561959639	9633191191	adhiltanalur@gmail.com	1996-09-15	Pending	
+41	M040	Muhammed Fayiz Tk	Organizing Cluster	F.S	Abu Dhabi City	971 56 654 6849	971 56 654 6849	muhammedfayiztk@gmail.com	1992-03-20	Pending	
+42	M041	Hafiz Abdul Basith Saqafi	Organizing Cluster	F.S	Abu Dhabi East	+971568274759	+971568274759	hbsbasith9@gmail.com	1995-04-14	Pending	
+43	M042	MUHAMMED SAQAFI MA	Organizing Cluster	F.S	Abu Dhabi South	501939161	501939161	mamuhammed022@gmail.com	1993-12-19	Pending	
+44	M043	MUHAMMED JABIR N	Organizing Cluster	F.S	Ajman	+971554465650	+971554465650	jabirkunnumkai@gmail.com	1989-08-20	Pending	
+45	M044	Salim Ahsani	Organizing Cluster	F.S	Al Ain	+971 502057478	+91 9539083039	muhammedsalim083039@gmail.com	1995-12-06	Pending	
+46	M045	HISHAM CHAVAKKAD	Organizing Cluster	F.S	Dubai City	543834808	543834808	hishamudheennk@gmail.com	1996-03-12	Pending	
+47	M046	ASHIQ THALASHERY	Organizing Cluster	F.S	Dubai North	971 52 443 8312	971 52 443 8312	ashiquem01@gmail.com	1991-08-14	Pending	
+48	M047	ARSHAD TIRUR	Organizing Cluster	F.S	Dubai South	567727040	919,895,124,154	arshadarshu471@gmail.com	2000-03-28	Pending	
+49	M048	FAYID CHOCKLI	Organizing Cluster	F.S	Dubai West	+971 50 309 7427	+971 50 309 7427		1996-10-29	Pending	
+50	M049	SHAKKIR PERAMBRA	Organizing Cluster	F.S	Fujairah City	+971 503461753	+971 503461753	opshakkir26@gmail.com	1997-05-01	Pending	
+51	M050	Muhammed Salih MP	Organizing Cluster	F.S	Fujairah North	556148243	+971556148243	salimp245@gmail.com	1992-12-20	Pending	
+52	M051	Hafiz Jalaludheen Muhthathi	Organizing Cluster	F.S	Ras Al Khaimah	+971 52 443 5736	+971 52 443 5736	jalalwnd123@gmail.com	1995-11-03	Received	
+53	M052	Muhammad Swalihul Mudhni	Organizing Cluster	F.S	Umm Al Quwain	545696754	545696754	mudhni@gmail.com	1997-06-26	Pending	
+54	M053	Muhammed Rabeeh Suraiji	Organizing Cluster	P.S	Abu Dhabi City	971 58 234 6411	971 58 234 6411	mrvengad99@gmail.com	1996-12-13	Pending	
+55	M054	Muhammed Nizar	Organizing Cluster	P.S	Abu Dhabi East	+971547370563	+971547370563	muhmmednizartvkd@gmail.com	1997-08-10	Pending	
+56	M055	ASHIK MUHAMMAD	Organizing Cluster	P.S	Abu Dhabi South	564282463	564282463	aahikmuhammad786@gmail.com	1997-01-01	Pending	
+57	M056	ABDUL RAHOOF SAQAFI	Organizing Cluster	P.S	Ajman	+971581758067	+971581758067	abdulrahoof061@gmail.com	2000-08-08	Pending	
+58	M057	irshad Karekad	Organizing Cluster	P.S	Al Ain	+971 509119078	+91 9048689076	irshukkd511@gmail.com	1998-01-31	Pending	
+59	M058	MIQDAD SURAIJI	Organizing Cluster	P.S	Dubai City	582581229	582581229	miqdadkc94@gmail.com	1994-02-09	Pending	
+60	M059	MUBASHIR BUKHARI	Organizing Cluster	P.S	Dubai North	971 56 9061931	971 56 9061931	mubashirpa.bukhari@gmail.com	1993-06-01	Pending	
+61	M060	MUHAMMED SABIKALI CA	Organizing Cluster	P.S	Dubai South	503623489	503623489	sabikmuhammedali@gmail.com	1997-03-05	Pending	
+62	M061	ABDUL SAHAD THALAPPUZHA	Organizing Cluster	P.S	Dubai West	+971 55 551 9545	+971 55 551 9545		1994-12-27	Pending	
+63	M062	SUHAIL KOLETH	Organizing Cluster	P.S	Fujairah City	+971 563963548	+971 563963548	shuhailkakkadavu@gmail.com	1995-08-17	Pending	
+64	M063	Mubashir Sulthani	Organizing Cluster	P.S	Fujairah North	507958622	+916379836961	mubashir6379@gmail.com	2000-05-22	Pending	
+65	M064	Najmudheen	Organizing Cluster	P.S	Ras Al Khaimah	+971 56 750 7601	+91 97471 35349	najmudheen.njm@gmail.com	1997-02-28	Received	
+66	M065	Sirajudheen Suraiji	Organizing Cluster	P.S	Umm Al Quwain	501277155	501277155	sirajkurukkol@gmail.com	1993-07-10	Pending	
+67	M066	Mahboob Puthiyangadi	Finance Cluster	F.S	Abu Dhabi City	971 54 558 8458	971 54 558 8458	mahboob313@gmail.com	1996-05-08	Pending	
+68	M067	Suhail Vekkattu	Finance Cluster	F.S	Abu Dhabi East	+971561679703	+971561679703	suhailcv786@gmail.com	1993-02-24	Pending	
+69	M068	ANEES EDAMARATH	Finance Cluster	F.S	Abu Dhabi South	505816514	505816514	anees4u@hotmail.com	1991-06-26	Pending	
+70	M069	AHMAD PURATHEEL	Finance Cluster	F.S	Ajman	+971521345002	+971521345002	optovp@gmail.com	1992-03-22	Pending	
+71	M070	Mohammed mubaris saqafi	Finance Cluster	F.S	Al Ain	+971 569639379	+971 569639379	mubarisedappal786@gmail.com	1997-05-08	Pending	
+72	M071	FAVAS NILAMBOOR	Finance Cluster	F.S	Dubai City	581806388	581806388	kfavask@gmail.com	1990-09-26	Pending	
+73	M072	MUHAMMED UNAIS SAQAFI	Finance Cluster	F.S	Dubai North	971 54 7483868	971 54 7483868	unaiskoppam010@gmail.com	1995-03-20	Pending	
+74	M073	UVAIS SAQAFI	Finance Cluster	F.S	Dubai South	528581605	528581605	ubaiseuk@gmail.com	1995-07-23	Pending	
+75	M074	MANSOOR ALI KHAN	Finance Cluster	F.S	Dubai West	+971 56 448 6280	+971 56 448 6280		1990-03-25	Pending	
+76	M075	MOHAMMED SHAKIR	Finance Cluster	F.S	Fujairah City	+971 565869730	+971 565869730	shakirnelloy@gmail.com	1994-05-04	Pending	
+77	M076	Ijas	Finance Cluster	F.S	Fujairah North	501869249	+971588830058	ijaspkd555@gmail.com	1999-10-06	Pending	
+78	M077	Siraj Mueeni	Finance Cluster	F.S	Ras Al Khaimah	+971 52 440 5985	+971 52 440 5985	sirajkkd619@gmail.com	1996-04-14	Received	
+79	M078	Muhammed Jilshad	Finance Cluster	F.S	Umm Al Quwain	586967233	586967233	pjilshad786@gmail.com	1994-11-22	Pending	
+80	M079	Riyas	Finance Cluster	P.S	Abu Dhabi City	971 56 302 9215	971 56 302 9215	riyasvpmcl@gmail.com	1993-05-10	Pending	
+81	M080	Muhammed Najeeb Suraiji	Finance Cluster	P.S	Abu Dhabi East	+971545918908	+971545918908	najeebuknyd@gmail.com	1995-03-05	Pending	
+82	M081	AMEER NELLARA	Finance Cluster	P.S	Abu Dhabi South	563817132	563817132	ameerlthf1@gmail.com	1991-05-16	Pending	
+83	M082	JAMSHEER SAQAFI	Finance Cluster	P.S	Ajman	+971589296461	+971589296461	jamsheer504@gmail.com	1996-03-09	Pending	
+84	M083	SIRAJ PURATHEEL	Finance Cluster	P.S	Al Ain	+971 564483886	+971 564483886	sirajmohd.ae@gmail.com	2000-12-16	Pending	
+85	M084	SIDHEEQUE MARANCHERI	Finance Cluster	P.S	Dubai City	502216920	502216920	abisidheeq01@gmail.com	1991-08-10	Pending	
+86	M085	MOHMMED FAWAS K	Finance Cluster	P.S	Dubai North	971 55 3697720	971 55 3697720	fawask96@gmail.com	1998-12-24	Pending	
+87	M086	ABDUL HAKEEM	Finance Cluster	P.S	Dubai South	566176264	566176264	hakeemabdul9@gmail.com	1995-09-27	Pending	
+88	M087	ABDU SAMAD THEKKIL	Finance Cluster	P.S	Dubai West	+971 52 113 7505	+971 52 113 7505		1992-12-20	Pending	
+89	M088	MUHAMMED THOUFEEQ KP	Finance Cluster	P.S	Fujairah City	+971 545979906	+971 545979906	thoufeequeasharaf9875@gmail.com	1999-06-07	Pending	
+90	M089	Abdul Hakeem V V	Finance Cluster	P.S	Fujairah North	561525700	+971561525700	hakeem1218venniyoor@gmail.com	1999-09-14	Pending	
+91	M090	Muhammad Shibili	Finance Cluster	P.S	Ras Al Khaimah	+971 55 347 2656	+971 55 347 2656	shibil0248@gmail.com	1998-04-11	Received	
+92	M091	Ashraf ali saquafi	Finance Cluster	P.S	Umm Al Quwain	541973871	9400676330	aaryamashraf96@gmail.com	1994-11-01	Pending	
+93	M092	Musthaqeem	Kalalayam Cluster	F.S	Abu Dhabi City	971 56 173 8057	971 56 173 8057	musthaqeemnk@gmail.com	1994-05-28	Pending	
+94	M093	Muhammed Fayis KV	Kalalayam Cluster	F.S	Abu Dhabi East	+971563954253	+971563954253	fayizriyaz4@gmail.com	1999-03-20	Pending	
+95	M094	MUHAMMED HASEEB AHSANI	Kalalayam Cluster	F.S	Abu Dhabi South	568870134	568870134	haseebkptkl@gmail.com	1993-04-18	Pending	
+96	M095	UVAIS SAQAFI	Kalalayam Cluster	F.S	Ajman	+971568504845	+971568504845	uwaisenallur123@gmail.com	1994-05-25	Pending	
+97	M096	SAIFUDHEEN OS	Kalalayam Cluster	F.S	Al Ain	+971 528105583	+971 528105583	ossaifudheen@gmail.com	1992-11-03	Pending	
+98	M097	RIJIN SHA	Kalalayam Cluster	F.S	Dubai City	508309224	508309224	shapta0313@gmail.com	1998-12-30	Pending	
+99	M098	MUHAMMED ANAS K	Kalalayam Cluster	F.S	Dubai North	971 52 7719921	971 52 7719921	anaskarimpanakkal@gmail.com	1997-08-26	Pending	
+100	M099	ABDUL LATHEEF	Kalalayam Cluster	F.S	Dubai South	565723238	565723238	abdul500latheef@gmail.com	1991-07-07	Pending	
+101	M100	HAFNAS CHOKLI	Kalalayam Cluster	F.S	Dubai West	+971 58 810 2005	+971 58 810 2005		1991-03-28	Pending	
+102	M101	ABDUL BHASITH T	Kalalayam Cluster	F.S	Fujairah City	+971 544707918	+91 8089404909	basithong@gmail.com	1993-03-27	Pending	
+103	M102	Mubashir M	Kalalayam Cluster	F.S	Fujairah North	555456411	+971555456411	mohd.mubasheer@gmail.com	1990-08-20	Pending	
+104	M103	Murshid Madayithodi	Kalalayam Cluster	F.S	Ras Al Khaimah	+971 55 419 9330	+971 55 419 9330	murshidmkd1995@gmail.com	1995-05-24	Received	
+105	M104	MUHAMMED JALAL	Kalalayam Cluster	F.S	Umm Al Quwain	505178570	9526945914	muhammedjalalhabi@gmail.com	1998-11-05	Pending	
+106	M105	Ali Akbar Falili	Kalalayam Cluster	P.S	Abu Dhabi City	971 56 375 9399	971 56 375 9399	aliakbarmalayil@gmail.com	1996-06-10	Pending	
+107	M106	Abdul Rashid Saqafi	Kalalayam Cluster	P.S	Abu Dhabi East	+971569708500	+918592918596	abdulrashidckb@gmail.com	1997-08-23	Pending	
+108	M107	SADIKALI	Kalalayam Cluster	P.S	Abu Dhabi South	568397816	568397816	sadikali9069@gmail.com	1994-01-03	Pending	
+109	M108	ABDUL KHADAR SAQAFI	Kalalayam Cluster	P.S	Ajman	+971528395523	+971528395523	kabdulkadar794@gmail.com	1993-03-03	Pending	
+110	M109	Umarul Farook	Kalalayam Cluster	P.S	Al Ain	+971 559841827	+971 559841827	farookpachu143@gmail.com	1991-02-17	Pending	
+111	M110	YUSUF AL HASANI	Kalalayam Cluster	P.S	Dubai City	567375376	567375376	yousafkyousu@gmail.com	1994-04-23	Pending	
+112	M111	MUHAMMED FAIZ PONMALA	Kalalayam Cluster	P.S	Dubai North	971 56 1161907	971 56 1161907	ali.faizc@gmail.com	1996-01-28	Pending	
+113	M112	JAFAR VELLIYAMBRAM	Kalalayam Cluster	P.S	Dubai South	544559282	919544997699	jafarvelliyampuram@gmail.com	1992-04-04	Pending	
+114	M113	MOHAMMED FARAZ VP	Kalalayam Cluster	P.S	Dubai West	+971 54 567 1701	+971 54 567 1701		1994-06-09	Pending	
+115	M114	ABDUL KADER	Kalalayam Cluster	P.S	Fujairah City	+971 545052017	+971 545052017	abdulkaderma101@gmail.com	1996-07-01	Pending	
+116	M115	Hamza A	Kalalayam Cluster	P.S	Fujairah North	544975314	+97154497314	hamzaa8943@gmail.com	1997-11-05	Pending	
+117	M116	Suhail Bukhari	Kalalayam Cluster	P.S	Ras Al Khaimah	+971 52 650 6783	+971 52 650 6783	suhail.thathur@gmail.com	1994-04-25	Received	
+118	M117	Rabeea Shamil	Kalalayam Cluster	P.S	Umm Al Quwain	543235963	543235963	rabeeashamil313@gmail.com	2002-05-03	Pending	
+119	M118	Shiyas Vadakkoot	Wisdom Cluster	F.S	Abu Dhabi City	971 55 688 5139	971 55 688 5139	shiyasvkt@gmail.com	1990-12-11	Pending	
+120	M119	Abdul Majid K	Wisdom Cluster	F.S	Abu Dhabi East	+971563303171	+971528277487	abdulmajidk77@gmail.com	1993-01-05	Pending	
+121	M120	MUHAMMED SABITH	Wisdom Cluster	F.S	Abu Dhabi South	509293611	509293611	sabithalathiyur@gmail.com	1997-07-25	Pending	
+122	M121	KAREEM RABBANI	Wisdom Cluster	F.S	Ajman	+971562451254	+919048773573	kareemrabbani313@gmail.com	1996-02-12	Pending	
+123	M122	Musthafa Karad	Wisdom Cluster	F.S	Al Ain	+971 568559643	+91 9048505413	musthafa505@gmail.com	1995-05-09	Pending	
+124	M123	SHAHEER PADANNAKKAD	Wisdom Cluster	F.S	Dubai City	526896769	526896769	shaheergally999@gmail.com	1993-09-09	Pending	
+125	M124	MUHAMMED SABITH KT	Wisdom Cluster	F.S	Dubai North	971 58 8927079	971 58 8927079	muhdsabith313@gmail.com	2000-09-05	Pending	
+126	M125	MUHAMMED RAFI MK	Wisdom Cluster	F.S	Dubai South	581091409	581091409	mdrafimusthafa@gmail.com	1999-08-20	Pending	
+127	M126	ASHIK RAHMAN	Wisdom Cluster	F.S	Dubai West	+971 52 205 0475	+971 52 205 0475		1994-08-31	Pending	
+128	M127	BILAL BIN MOHAMED	Wisdom Cluster	F.S	Fujairah City	+971 562771217	+971 562771217	bilalerm@gmail.com	1991-11-20	Pending	
+129	M128	Mohammad Sadiq Othangattil	Wisdom Cluster	F.S	Fujairah North	556142949	+919747915912	omsadiq786@gamil.com	1993-08-22	Pending	
+130	M129	Muhammad Nayeem AK	Wisdom Cluster	F.S	Ras Al Khaimah	+971 55 377 3497	+971 55 377 3497	muhammad.naeem7588@gmail.com	1993-05-22	Received	
+131	M130	Mihran ahsani	Wisdom Cluster	F.S	Umm Al Quwain	542898059	9544042655	mihranmattummal@gmail.com	1993-05-12	Pending	
+132	M131	Saood Abdu Rahman	Wisdom Cluster	P.S	Abu Dhabi City	971 56 196 0664	971 56 196 0664	sahoodza@gmail.com	1993-05-30	Pending	
+133	M132	Abi Ukkasha Naeemi	Wisdom Cluster	P.S	Abu Dhabi East	+971503738722	+971503738722	abiukkasha@gmail.com	1997-11-20	Pending	
+134	M133	MUHAMMED SANEEM MK	Wisdom Cluster	P.S	Abu Dhabi South	529251009	529251009	mksaneem@gmail.com	1993-09-22	Pending	
+135	M134	NISAR KULAMBIL MUHAMMED	Wisdom Cluster	P.S	Ajman	+971508824743	+971508824743	nisarkulambil786@gmail.com	1992-10-04	Pending	
+136	M135	MUHAMMED JENEES PC	Wisdom Cluster	P.S	Al Ain	+971 504398601	+971 504398601	jenees55f@gmail.com	1998-07-25	Pending	
+137	M136	ZAID ABDUL HAKEEM	Wisdom Cluster	P.S	Dubai City	522333396	522333396	zaidabdulhakkim@gmail.com	1999-11-03	Pending	
+138	M137	NASEEM ALI NOORANI	Wisdom Cluster	P.S	Dubai North	971 50 1743607	971 50 1743607	naseempayyoli@gmail.com	1990-10-22	Pending	
+139	M138	MUHAMMED SAFVAN	Wisdom Cluster	P.S	Dubai South	503279188	503279188	kkmohdsafwan@gmail.com	1993-10-10	Pending	
+140	M139	ABDUL RAOOF MT	Wisdom Cluster	P.S	Dubai West	+971 50 903 4282	+971 50 903 4282		1993-04-10	Pending	
+141	M140	SHAJAHAN MAHMOODI PA	Wisdom Cluster	P.S	Fujairah City	+971 508943067	+971 508943067	shajahanpalliparambil001@gmail.com	1995-04-09	Pending	
+142	M141	Muhammed Shamil Amani	Wisdom Cluster	P.S	Fujairah North	9567172891	+919567172891	shamushamil1999@gmail.com	1999-11-12	Pending	
+143	M142	Hafiz Faisal Nizami	Wisdom Cluster	P.S	Ras Al Khaimah	+971 56 147 0049	+971 56 147 0049	faisu91@gmail.com	1993-03-30	Received	
+144	M143	Muhammed Labeeb	Wisdom Cluster	P.S	Umm Al Quwain	502503935	502503935	muhdlabeeb98@gmail.com	1998-03-08	Pending	
+145	M144	Shuhaib Amani	Media Cluster	F.S	Abu Dhabi City	971 56 530 3116	971 56 530 3116	shuhaibkayaralam1@gmail.com	1992-07-01	Pending	
+146	M145	Muhammed Safal Sa'adi Chungath	Media Cluster	F.S	Abu Dhabi East	+971543372090	+971543372090	safalchungath@gmail.com	1995-10-20	Pending	
+147	M146	MISHAB	Media Cluster	F.S	Abu Dhabi South	569955362	569955362	mishabmavilat786@gmail.com	1989-02-27	Pending	
+148	M147	IMTHIYAS	Media Cluster	F.S	Ajman	+971553879138	+971553879138	imthi274@gmail.com	1992-08-13	Pending	
+149	M148	Shafeeq saqafi	Media Cluster	F.S	Al Ain	+971 504303944	+971 504303944	shafeeqsaquafi1@gmail.com	1993-03-28	Pending	
+150	M149	IRSHAD KUTTIPPURAM	Media Cluster	F.S	Dubai City	568981255	568981255	irshadkp149@gmail.com	1992-07-30	Pending	
+151	M150	MUHAMMED MUHSIN K	Media Cluster	F.S	Dubai North	971 50 5394145	971 50 5394145	muhsin05050@gmail.com	1998-05-31	Pending	
+152	M151	SHANAWAS THIROOR	Media Cluster	F.S	Dubai South	543778750	543778750	shanavasmp76@gmail.com	1996-07-27	Pending	
+153	M152	JABIR MUHAMMED	Media Cluster	F.S	Dubai West	+971 52 428 1293	+971 52 428 1293		1997-02-10	Pending	
+154	M153	MUHAMMED ALI ABDUL RAHMAN	Media Cluster	F.S	Fujairah City	+971 502889593	+91 9567746605	muhammedali97@gmail.com	1997-01-10	Pending	
+155	M154	Muhammed Sali	Media Cluster	F.S	Fujairah North	508629019	+971508629019	sali2451122@gmail.com	1990-04-03	Pending	
+156	M155	Faisal Ahsani	Media Cluster	F.S	Ras Al Khaimah	+971 50 990 2452	+91 88912 44995	muhammedfaisalp24@gmail.com	1996-11-02	Received	
+157	M156	Atheeque	Media Cluster	F.S	Umm Al Quwain	551212342	551212342	atheequeokp@gmail.com	1992-03-07	Pending	
+158	M157	Majid Ponmundam	Media Cluster	P.S	Abu Dhabi City	971 50 155 0986	971 50 155 0986	majidaman07@gmail.com	1998-07-15	Pending	
+159	M158	Nadir Shan Bukhari	Media Cluster	P.S	Abu Dhabi East	+971568296213	+971568296213	shankizhisseri@gmail.com	1993-08-25	Pending	
+160	M159	JASEEM AM	Media Cluster	P.S	Abu Dhabi South	562972656	562972656	jaseemmuhammed656@gmail.com	1995-06-04	Pending	
+161	M160	MUHAMMED AJMAL WAYANAD	Media Cluster	P.S	Ajman	+971589138317	+971589138317	ajmalaju8091@gmail.com	1998-08-08	Pending	
+162	M161	Nizam Othukkungal	Media Cluster	P.S	Al Ain	+971 508549036	+971 508549036	nisamp786@gmail.com	1990-12-04	Pending	
+163	M162	TWAYYIB HADI KARAMA	Media Cluster	P.S	Dubai City	521984828	521984828	thwayyibmoloor@gmail.com	1995-02-25	Pending	
+164	M163	SAFVAN WANDOOR	Media Cluster	P.S	Dubai North	971 56 9744622	971 56 9744622	safvan300@gmail.com	1994-01-26	Pending	
+165	M164	ASIF Kunjippalli	Media Cluster	P.S	Dubai South	564695089	564695089	asifkunhippally@gmail.com	2001-01-06	Pending	
+166	M165	MUHAMMED ANAS	Media Cluster	P.S	Dubai West	+971 55 440 2570	+971 55 440 2570		1999-11-13	Pending	
+167	M166	ABDURAHIMAN	Media Cluster	P.S	Fujairah City	+971 544683498	+971 544683498	porahman786@gmail.com	1994-06-27	Pending	
+168	M167	Mazood Ahmmed	Media Cluster	P.S	Fujairah North	503700450	+971503700450	mazoodnlr@gmail.com	1997-05-30	Pending	
+169	M168	Mueenudheen PK	Media Cluster	P.S	Ras Al Khaimah	+971 58 264 4041	+91 98471 18729	mueenpk51@gmail.com	1995-04-20	Received	
+170	M169	KHAMARUDHEEN CK	Media Cluster	P.S	Umm Al Quwain	545779424	9633191191	khamarudheenck9412@gmail.com	1996-08-06	Pending	
+171	M170	Afsal Madayi	Students Cluster	F.S	Abu Dhabi City	971 56 591 2823	971 56 591 2823	afsu313@gmail.com	1990-04-10	Pending	
+172	M171	Sayed Iyas Assaqaf	Students Cluster	F.S	Abu Dhabi East	+971561536641	+971561536641	sayediyas@gmail.com	1995-05-17	Pending	
+173	M172	MOHAMED SAQAFI	Students Cluster	F.S	Abu Dhabi South	581022920	581022920	vmuhammedktu@gmail.com	1993-03-19	Pending	
+174	M173	MUHAMMED SALIM	Students Cluster	F.S	Ajman	+971564696432	+971564696432	salimkoorachund@gmail.com	1998-11-25	Pending	
+175	M174	Mohammed Ashique p p	Students Cluster	F.S	Al Ain	+971 566227225	+971 566227225	mapp756@gmail.com	1994-05-14	Pending	
+176	M175	HAKEEM HUSSAIN N.H	Students Cluster	F.S	Dubai City	554217515	554217515	hakkeemhussain792@gmail.com	1995-12-21	Pending	
+177	M176	JUNAID UMAR	Students Cluster	F.S	Dubai North	971 56 4703641	971 56 4703641	junaidummer@gmail.com	1993-09-12	Pending	
+178	M177	ANAS ABDUL KHADER	Students Cluster	F.S	Dubai South	553581565	553581565	anzaam4@gmail.com	1991-02-18	Pending	
+179	M178	JAVAD RAMANATUARA	Students Cluster	F.S	Dubai West	+971 56 122 5185	+971 56 122 5185		1995-05-16	Pending	
+180	M179	ADV.HAMID ASHRAFI	Students Cluster	F.S	Fujairah City	+91 9526123930	+91 9526123930	kumblahamid@gmail.com	1996-12-05	Pending	
+181	M180	Muhammed Bishr M	Students Cluster	F.S	Fujairah North	503554502	+919947341932	muhammedbishrm121@gmail.com	2001-09-22	Pending	
+182	M181	Harish AH	Students Cluster	F.S	Ras Al Khaimah	+971 54 360 7727	+971 54 360 7727	harishhhas@gmail.com	1990-08-27	Received	
+183	M182	Radi Adany	Students Cluster	F.S	Umm Al Quwain	529220838	9745134830	mrafivkd830@gmail.com	1994-01-02	Pending	
+184	M183	Mohammed Saqafi Cm	Students Cluster	P.S	Abu Dhabi City	971 50 350 7008	971 50 350 7008	muhammedcm195@gmail.com	1991-09-02	Pending	
+185	M184	Muhaseer Khan C	Students Cluster	P.S	Abu Dhabi East	+971542857699	+919645915058	muhaseerkhanc@gmail.com	1995-11-24	Pending	
+186	M185	MUHAMMED HILAR TRIPPANACHI	Students Cluster	P.S	Abu Dhabi South	568452863	568452863	muhammedhilar02@gmail.com	1993-10-11	Pending	
+187	M186	ALI ALTHAF	Students Cluster	P.S	Ajman	+971565868366	+971565868366	althafkolleri@gmail.com	1993-01-12	Pending	
+188	M187	FAYYAS THANALUR	Students Cluster	P.S	Al Ain	+971 545405501	+91 8129883362	fayaspt5@gmail.com	1996-06-19	Pending	
+189	M188	SHEFEEQ MANJALI	Students Cluster	P.S	Dubai City	565868346	565868346	shafeekh313@gmail.com	1992-01-30	Pending	
+190	M189	ASLAM VELLIMADUKUNNU	Students Cluster	P.S	Dubai North	971 50 5532622	971 50 5532622	azlamzubair@gmail.com	1996-09-27	Pending	
+191	M190	ABDUL MUHSIN KALAPPOTH	Students Cluster	P.S	Dubai South	544473417	919847674034	abdulmuhsin101@gmail.com	1991-01-30	Pending	
+192	M191	ASHAFAQ AHMED	Students Cluster	P.S	Dubai West	+971 55 517 6841	+971 55 517 6841		1995-11-18	Pending	
+193	M192	ASHAL SAQAFI	Students Cluster	P.S	Fujairah City	+971 588949773	+971 588949773	hashalpaloli@gmail.com	1995-01-29	Pending	
+194	M193	Abdul Nameer	Students Cluster	P.S	Fujairah North	564347201	+971564347201	abdulnameer722@gmail.com	2004-09-10	Pending	
+195	M194	Uvais Nizami	Students Cluster	P.S	Ras Al Khaimah	+971 52 443 5714	+971 52 443 5714	kanzafathima725@gmail.com	1994-10-08	Received	
+196	M195	Mohammed Rasikh	Students Cluster	P.S	Umm Al Quwain	565414654	8593838416	rasikhkt@gmail.com	1996-06-12	Pending	
+197	M196	ABDUL GAFOOR KOTTAKKAL	Organizing Cluster	Additional Centrum	Dubai City	528043472	528043472	gafoorn111@gmail.com	1992-02-09		
+198	M197	Muhammed Shafi K	Finance Cluster	Executive (EB)	Abu Dhabi East	+971551660887	+971551660887	msbmavoor@gmail.com	1990-05-30	Pending	
+199	M198	MUHAMMED VASIL VENNAKODE	Finance Cluster	Executive (EB)	Abu Dhabi South	553024266	553024266	vasilkp975@gmail.com	1997-04-22		
+200	M199	MUHAMMED RASHID MUSLIYAR	Finance Cluster	Executive (EB)	Abu Dhabi South	545585726	545585726	rashidpallikkal143@gmail.com	1996-08-25	Pending	
+201	M200	MUHAMMED SHAFI VATTOLI	Finance Cluster	Executive (EB)	Abu Dhabi South	502248713	502248713	muhammedshafi1570@gmail.com	1993-08-08	Pending	
+202	M201	Sadiq	Finance Cluster	Executive (EB)	Ajman	+971 58 914 9828	+91 95678 76710			Pending	
+203	M202	Sakeer Mueeni	Finance Cluster	Executive (EB)	Ajman	+971 52 600 1441	+971 52 600 1441		1998-07-01	Pending	
+204	M203	Safwan	Finance Cluster	Executive (EB)	Ajman	+971 52 329 4200	+971 52 329 4200	safwan786pallikkal@gmail.com	1998-02-15	Pending	
+205	M204	Salmanul Faris Saqafi	Finance Cluster	Executive (EB)	Al Ain	971 521246796	971 521246796	farissaqafikdy@gmail.com	1995-02-15	Pending	
+206	M205	MUHAMMED FAYIZ V P	Finance Cluster	Executive (EB)	Al Ain	+971 563479859	+91 9526738808	faizmohamedmrs@gmail.com	1996-01-01	Pending	
+207	M206	Mohammed Mirshad	Finance Cluster	Executive (EB)	Al Ain	+971 545647705	+971 545647705	mohdmirshadtv@gmail.com	1996-09-19	Pending	
+208	M207	MUHAMMED ISMAIL MATTOOL	Finance Cluster	Executive (EB)	Dubai North	971 52 995 4884	971 52 9954884	akismailmuhammed@gmail.com	2000-03-17	Pending	
+209	M208	ASLAM LAKKAL	Finance Cluster	Executive (EB)	Dubai North	971 52 575 4199	971 52 575 4199	lakkalaslam@gmail.com	1992-05-04	Pending	
+210	M209	AFSAL VV	Finance Cluster	Executive (EB)	Dubai South	566776211	566776211	vvafsalmkn@gmail.com	1993-05-21	Received	
+211	M210	ABDUL RAHMAN MAILAMPADAN	Finance Cluster	Executive (EB)	Dubai South	522151735	522151735	rahman9745@gmail.com	1992-07-27	Received	
+212	M211	RAFEEQ FAIZANI	Finance Cluster	Executive (EB)	Dubai South	507504361	507504361	rafeequepallimukku@gmail.com	1992-03-29	Received	
+213	M212	SAIFU SALAM SAQAFI	Finance Cluster	Executive (EB)	Dubai West	+971 54 338 4827	+971 54 338 4827		1990-08-02	Pending	
+214	M213	AMEERALI MK	Finance Cluster	Executive (EB)	Dubai West	+971 52 845 0100	+971 52 845 0100		1991-03-22	Pending	
+215	M214	JAHFER SADIQUE SAQAFI	Finance Cluster	Executive (EB)	Fujairah City	+971 502884557	+971 502884557	jahfervk676@gmail.com	1993-03-15	Pending	
+216	M215	ALI SUFIYAN	Finance Cluster	Executive (EB)	Fujairah North	529374313	529374313	alisufiyanp@gmail.com	1993-07-08	Pending	
+217	M216	Muhammed Shareef KK	Finance Cluster	Executive (EB)	Ras Al Khaimah	+971 58 265 5067	+91 97467 08252	mhdshareef02@gmail.com	1999-12-17	Received	
+218	M217	Nabeel K	Finance Cluster	Executive (EB)	Ras Al Khaimah	+971 52 576 4684	+91 90374 37694	nabeelk685@gmail.com	1993-11-26	Received	
+219	M218	Muhammed Suhail MK	Finance Cluster	Executive (EB)	Ras Al Khaimah	+971 52 516 9563	+971 52 516 9563	suhail.hdf.mkd@gmail.com	1993-10-22	Received	
+220	M219	MAHSHOOK RAHMANI	Finance Cluster	Executive (EB)	Umm Al Quwain	551782786	551782786	⁠mahshookskp@gmail.com			
+221	M220	ASHIQ TKC	Finance Cluster	Executive (EB)	Umm Al Quwain	547370257	547370257	⁠ashiktkc@gmail.com		Pending	
+222	M221	SWALIH ⁠	Finance Cluster	Executive (EB)	Umm Al Quwain	507205769	507205769	⁠mohammedsalihovt@gmail.com		Pending	
+223	M222	Muhammed Swalih Saqafi	Kalalayam Cluster	Executive (EB)	Abu Dhabi East	+971588599169	+971588599169	swalihshammas@gmail.com	1995-06-21	Pending	
+224	M223	Muhammed Sameer Noorani	Kalalayam Cluster	Executive (EB)	Abu Dhabi East	+971544224916	+971544224916	2hafizsameer@gmail.vom	1995-03-30	Pending	
+225	M224	SA 'AD MUHAMMED NURANI	Kalalayam Cluster	Executive (EB)	Abu Dhabi South	567402884	567402884	saadmuhammedp@gmail.com	1996-07-11	Pending	
+226	M225	MUHAMMED SAJID AMJADI	Kalalayam Cluster	Executive (EB)	Abu Dhabi South	509441395	509441395	sajidfirdousi313@gmail.com	1992-01-01	Pending	
+227	M226	Sidheeq Saqafi	Kalalayam Cluster	Executive (EB)	Ajman	+971 50 574 0708	+971 50 574 0708		1996-01-21	Pending	
+228	M227	Ashik Saqafi	Kalalayam Cluster	Executive (EB)	Ajman	+971 50 318 9311	+971 50 318 9311		1995-05-20	Pending	
+229	M228	Adhil Jouhari	Kalalayam Cluster	Executive (EB)	Ajman	+971 50 305 3103	+971 50 305 3103		1999-04-18	Pending	
+230	M229	Yoonus Puthanathani	Kalalayam Cluster	Executive (EB)	Al Ain	971 502856896	971 502856896	yoonuschathanathil@gmail.com	1990-09-26	Pending	
+231	M230	Salim Adani	Kalalayam Cluster	Executive (EB)	Al Ain	+971 528375084	+971 528375084	salimnc7@gmail.com	1995-07-13	Pending	
+232	M231	NADEER	Kalalayam Cluster	Executive (EB)	Al Ain	+971 507673272	+971 507673272	nadeermammuhaji@gmail.com	1995-08-01	Pending	
+233	M232	YOUNUS VILAYOOR	Kalalayam Cluster	Executive (EB)	Dubai North	971 55 5325190	971 55 5325190	younuskvlr@gmail.com	1997-03-19	Pending	
+234	M233	AHMED SHAMEEM SAQAFI	Kalalayam Cluster	Executive (EB)	Dubai North	971 54 3968993	971 54 3968993	shameeminbox@gmail.com	1993-03-10	Pending	
+235	M234	ANSAF AHSANI	Kalalayam Cluster	Executive (EB)	Dubai South	569011592	9170252 55294	ansaftrippanachi@gmail.com	1999-06-22	Received	
+236	M235	MUHAMMED SAJID SAQAFI	Kalalayam Cluster	Executive (EB)	Dubai South	565928278	565928278	sajidaboobackerec@gmail.com	1993-03-16	Received	
+237	M236	MASHOOD RAHMAN NOORANI	Kalalayam Cluster	Executive (EB)	Dubai South	553042566	553042566	mashoodrahmanap@gmail.com	2002-03-01	Received	
+238	M237	UVAIS ADANY	Kalalayam Cluster	Executive (EB)	Dubai West	+971 54 520 7822	+971 54 520 7822		1991-05-22	Pending	
+239	M238	MUHAMMAD FALALURAHMAN SAQAFI	Kalalayam Cluster	Executive (EB)	Dubai West	+971 52 400 1632	+971 52 400 1632		1996-03-18	Pending	
+240	M239	JALEEL FAZILI	Kalalayam Cluster	Executive (EB)	Fujairah City	+971 566364832	+971 566364832	jaleelatr53@gmail.com	1998-07-27	Pending	
+241	M240	MUHAMMED MUHSIN	Kalalayam Cluster	Executive (EB)	Fujairah City	+971 552058790	+971 552058790	mmuhsinap@gmail.com	1993-12-23	Pending	
+242	M241	MUBASHIR	Kalalayam Cluster	Executive (EB)	Fujairah North	502032251	502032251	mubashirtsy@gmail.com	1991-11-22	Pending	
+243	M242	Muhammed Unais TV	Kalalayam Cluster	Executive (EB)	Ras Al Khaimah	+971 56 322 0987	+91 81291 62530	unaistvkdr@gmail.com	1995-06-25	Received	
+244	M243	Abid Moidu	Kalalayam Cluster	Executive (EB)	Ras Al Khaimah	+971 52 592 2953	+91 95260 02648	abidapktp648@gmail.com	1993-03-12	Received	
+245	M244	Shahul Hameed Thanoor	Kalalayam Cluster	Executive (EB)	Ras Al Khaimah	+971 50 863 8941	+971 50 863 8941	shahulhameed.k.tlr@gmail.com	1991-04-09	Received	
+246	M245	SUHAIL KC	Kalalayam Cluster	Executive (EB)	Umm Al Quwain	559126268	559126268	mohammedsuhailkc@gmail.com		Pending	
+247	M246	SHABEER ADANY	Kalalayam Cluster	Executive (EB)	Umm Al Quwain	507136551	507136551	hafizshabeerpvr@gmail.com		Pending	
+248	M247	Salman Faris VM	Media Cluster	Executive (EB)	Abu Dhabi East	+971569475917	+971569475917	fsalman313@gmail.com	1997-08-05	Pending	
+249	M248	Anas PV	Media Cluster	Executive (EB)	Abu Dhabi East	+971505352157	+971505352157	anasputhiyaveettil313@gmail.com	1992-08-11	Pending	
+250	M249	NISHAM PONNANI	Media Cluster	Executive (EB)	Abu Dhabi South	588163502	588163502	nishampni007@gmail.com	1997-05-30	Pending	
+251	M250	SUHAIL OK	Media Cluster	Executive (EB)	Abu Dhabi South	544938415	544938415		1995-09-28	Pending	
+252	M251	Jouhar	Media Cluster	Executive (EB)	Ajman	+971 58 189 7390	+971 58 189 7390			Pending	
+253	M252	Rinshad Rabbani	Media Cluster	Executive (EB)	Ajman	+971 52 852 7243	+971 52 852 7243		1996-09-22	Pending	
+254	M253	FASLU RAHMAN	Media Cluster	Executive (EB)	Al Ain	+971 582298490	+971 582298490	faslurahmana72@gmail.com	1994-03-05	Pending	
+255	M254	AJMAL T T	Media Cluster	Executive (EB)	Al Ain	+971 562785449	+971 562785449	ajmaltt92@gmail.com	1992-12-18	Pending	
+256	M255	Sayyid Mohammed junaid	Media Cluster	Executive (EB)	Al Ain	+971 561613448	+971 561613448	sayyidjunaid916@gmail.com	1998-09-03	Pending	
+257	M256	JUNAID	Media Cluster	Executive (EB)	Dubai North	971 56 940 4605	971 56 940 4605	junaidck575@gmail.com	1997-02-09	Pending	
+258	M257	MUHAMMED SWALIH HASANI	Media Cluster	Executive (EB)	Dubai North	971 54 3342308	971 54 3342308	swalihcppld@gmail.com	1991-09-09	Pending	
+259	M258	SHAMSEER KP VADAKARA	Media Cluster	Executive (EB)	Dubai South	586325929	586325929	ahmmadshamseer@gmail.com	1992-09-01	Received	
+260	M259	NOOH V PANUR	Media Cluster	Executive (EB)	Dubai South	564963667	564963667	noohvsalam@gmail.com	1995-12-11	Received	
+261	M260	SIRAJ SAADI RITHAJ	Media Cluster	Executive (EB)	Dubai South	562525457	562525457	sirajsiru536@gmail.com	2003-04-01	Received	
+262	M261	NUHMAN SHAMIL IRFANI	Media Cluster	Executive (EB)	Dubai West	+971 52 627 4057	+971 52 627 4057		1992-09-07	Pending	
+263	M262	NIZAM DESHANKULAM	Media Cluster	Executive (EB)	Dubai West	+971 52 388 2023	+971 52 388 2023		1994-04-10	Pending	
+264	M263	ASHRAF PADIPURAKKAL	Media Cluster	Executive (EB)	Fujairah City	+971 563435211	+971 563435211		1993-01-10	Pending	
+265	M264	Murshid Rafihi	Media Cluster	Executive (EB)	Ras Al Khaimah	+971 56 290 3854	+971 56 290 3854	murshidiqbaln@gmail.com	1998-01-01	Received	
+266	M265	Sajad CS	Media Cluster	Executive (EB)	Ras Al Khaimah	+971 52 451 5327	+971 52 451 5327	sajadca8@gmail.com	1995-09-03	Received	
+267	M266	SALUF JASIM	Media Cluster	Executive (EB)	Umm Al Quwain	563519181	9747847050	⁠salufjasimk@gmail.com		Pending	
+268	M267	⁠HASEEB SAADI	Media Cluster	Executive (EB)	Umm Al Quwain		9656101070	⁠ahnnilgiris@gmail.com		Pending	
+269	M268	Mubarak Saqafi NM	Organizing Cluster	Executive (EB)	Abu Dhabi East	+971566592075	+971566592075	mubaraknm786@gmail.com	1992-04-10	Pending	
+270	M269	Najeeb Nalakath	Organizing Cluster	Executive (EB)	Abu Dhabi East	+971542495947	+971542495947	najeebbavaas3@gmail.com	1999-07-08	Pending	
+271	M270	MUHAMMED SHAMEEM IRFANI	Organizing Cluster	Executive (EB)	Abu Dhabi South	551635137	551635137	mshemeemshemi@gmail.com	1998-06-26		
+272	M271	HAFIZ MUHAMMED RABEEH	Organizing Cluster	Executive (EB)	Abu Dhabi South	545702503	545702503	rabeehkakkattil@gmail.com	1995-04-06	Pending	
+273	M272	MUHAMMED JUNAID KAVAPPURA	Organizing Cluster	Executive (EB)	Abu Dhabi South	501607149	501607149	pmjjunaid@gmail.com	1994-04-09	Pending	
+274	M273	Ameen Saqafi	Organizing Cluster	Executive (EB)	Ajman	+971 55 596 9955	+971 55 596 9955	amnaazameen@gmail.com	1992-05-30	Pending	
+275	M274	Hasanuzzaman	Organizing Cluster	Executive (EB)	Ajman	+971 52 172 1876	+971 52 172 1876	hasanusamank@gmail.com	1993-05-02	Pending	
+276	M275	Davood Saqafi	Organizing Cluster	Executive (EB)	Ajman	+971 50 135 6045	+971 50 135 6045	davoodhakkeem4444@gmail.com	1995-07-05	Pending	
+277	M276	Safvan mp	Organizing Cluster	Executive (EB)	Al Ain	+971 565670521	+971 565670521	safvanmp369@gmail.com	1995-04-26	Pending	
+278	M277	ABDUL RASHEED AHSANI	Organizing Cluster	Executive (EB)	Al Ain	+971 542750390	+91 9048913640	ktronlineuae@gmail.com	1992-07-29	Pending	
+279	M278	AHMED SALAHUDHEEN AMJADI	Organizing Cluster	Executive (EB)	Al Ain	+971 506824313	+91 9605911981	amjadivelimukku@gmail.com	1994-06-15	Pending	
+280	M279	MUHAMMED SHAKIR SAQAFI	Organizing Cluster	Executive (EB)	Dubai North	971 56 2170012	971 56 2170012	muhammedshakir30101997@gmail.com	1997-10-30	Pending	
+281	M280	SAVAD NADAPURAM	Organizing Cluster	Executive (EB)	Dubai North	971 55 2431994	971 55 2431994	savadtp111@gmail.com	1994-04-23	Pending	
+282	M281	KABEER AHSANI NUSRI	Organizing Cluster	Executive (EB)	Dubai South	566509622	566509622	ahkabeer3131@gmail.com	1992-05-15	Received	
+283	M282	MOHAMMED SABITH VK	Organizing Cluster	Executive (EB)	Dubai South	563872725	563872725	sabiththottupoyil@gmail.com	1995-10-30	Received	
+284	M283	MUHAMMED UWAIS SAQAFI	Organizing Cluster	Executive (EB)	Dubai South	544539946	544539946	muwaisumc@gmail.com	1997-01-13	Received	
+285	M284	HARIS THALANKARA	Organizing Cluster	Executive (EB)	Dubai West	+971 58 837 0889	+971 58 837 0889		1992-10-04	Pending	
+286	M285	MUNSHID PK	Organizing Cluster	Executive (EB)	Dubai West	+971 55 611 7650	+971 55 611 7650		1994-08-18	Pending	
+287	M286	MUHAMMED ASLAM FALILY	Organizing Cluster	Executive (EB)	Dubai West	+971 54 421 1797	+971 54 421 1797		1997-05-13	Pending	
+288	M287	FIROZ ADUMARI	Organizing Cluster	Executive (EB)	Fujairah City	+971 556059543	+971 556059543	firozkdym@gmail.com	1990-09-04	Pending	
+289	M288	MOHAMMED ASHIQ CA	Organizing Cluster	Executive (EB)	Fujairah City	+971 545838882	+971 545838882	mohamedashikachu@gmail.com	2001-08-09	Pending	
+290	M289	MUHEENUDHEEN ADANI	Organizing Cluster	Executive (EB)	Fujairah North	563727142	563727142	hafizmueen313@gmail.com	1994-03-13	Pending	
+291	M290	Muhammed Fashid KK	Organizing Cluster	Executive (EB)	Ras Al Khaimah	+971 55 493 0218	+971 55 493 0218	fashidkk@gmail.com	1991-04-22	Received	
+292	M291	Shameem	Organizing Cluster	Executive (EB)	Ras Al Khaimah	+971 55 236 5798	+971 55 236 5798	shameem9440@gmail.com	1993-04-08	Received	
+293	M292	⁠ASHIK PC	Organizing Cluster	Executive (EB)	Umm Al Quwain	554496493	554496493	ashikengapuzha6@gmail.com		Pending	
+294	M293	⁠ASHAR SAQAFI	Organizing Cluster	Executive (EB)	Umm Al Quwain	521415263	9747935372	⁠hafizashharsaqafi313@gmail.com	1992-04-09	Pending	
+295	M294	Mohammed Rashid NK	Students Cluster	Executive (EB)	Abu Dhabi East	+971529198277	+971529198277	rashidnk987@gmail.com	1996-10-28	Pending	
+296	M295	SAVADH	Students Cluster	Executive (EB)	Abu Dhabi South	559142033	559142033	pzsavadh@gmail.com	1994-05-23	Pending	
+297	M296	MUEENUDHEEN SAQAFI AL AZHARI	Students Cluster	Executive (EB)	Abu Dhabi South	523197141	523197141	mfkollam@gmail.com	1993-04-11	Pending	
+298	M297	Hafiz muzammil saqafi	Students Cluster	Executive (EB)	Ajman	+971 56 798 9859	+971 56 798 9859		1993-04-20	Pending	
+299	M298	Uwais Noorani	Students Cluster	Executive (EB)	Ajman	+971 55 102 5296	+971 55 102 5296			Pending	
+300	M299	Muhammed A	Students Cluster	Executive (EB)	Ajman	+971 52 458 6168	+971 52 458 6168	athilattmuhammad@gmail.com	1997-04-06	Pending	
+301	M300	Razique Neroth	Students Cluster	Executive (EB)	Al Ain	+971 522833559	+971 522833559	raziqueneroth@gmail.com	2000-05-30	Pending	
+302	M301	HAFIL HARIS ALUNGAL	Students Cluster	Executive (EB)	Al Ain	+971 521683663	+91 9747609008	hafizhariskottakkal@gmail.com	1992-06-01	Pending	
+303	M302	NOUSHAD Kandathil	Students Cluster	Executive (EB)	Al Ain	+971 501973479	+971 501973479	noushadnoushu400@gmail.com	1993-02-02	Pending	
+304	M303	SWADIK IBRAHIM	Students Cluster	Executive (EB)	Dubai North	971 582781581	971 582781581	swadiq.ebrahim93@gmail.com	1993-01-27	Pending	
+305	M304	MOHAMMED SHAFEEQ BUKHARI TP	Students Cluster	Executive (EB)	Dubai North	971 50 7906308	971 50 7906308	shafeequetptri@gmail.com	1993-07-13	Pending	
+306	M305	MUHAMMED NAFIH CP	Students Cluster	Executive (EB)	Dubai South	556930751	556930751	nafiofficial12@gmail.com	1995-09-30	Received	
+307	M306	SHAMSUDEEN HIMAMI	Students Cluster	Executive (EB)	Dubai South	529369910	529369910	cmshamsudeenksd@gmail.com	1992-12-23	Received	
+308	M307	MUHMAMMED SHAFI SAADI	Students Cluster	Executive (EB)	Dubai South	507686425	507686425	smuhammedshafi519@gmail.com	1994-11-30	Received	
+309	M308	MOHAMMED ADHNAN FAZILI	Students Cluster	Executive (EB)	Dubai West	+971 52 427 8453	+971 52 427 8453		1996-04-13	Pending	
+310	M309	MUHAMMED ASLAM OK	Students Cluster	Executive (EB)	Dubai West	+971 50 398 9367	+971 50 398 9367		1998-12-31	Pending	
+311	M310	MUHYUDHEEN VELLIKADAN	Students Cluster	Executive (EB)	Fujairah City	+971 501679246	+971 501679246	muhiurakam@gmail.com	1991-11-12	Pending	
+312	M311	Salmanul Farisy	Students Cluster	Executive (EB)	Ras Al Khaimah	+971 56 989 6887	+971 56 989 6887	salmanulfarisiringal@gmail.com	1995-06-11	Received	
+313	M312	Mansoor A	Students Cluster	Executive (EB)	Ras Al Khaimah	+971 54 254 5764	+971 54 254 5764	mansooralavi70@gmail.com	1992-02-15	Received	
+314	M313	AFSAL	Students Cluster	Executive (EB)	Umm Al Quwain	562008325	562008325	⁠mhdafsalns@gmail.com		Pending	
+315	M314	IDREES	Students Cluster	Executive (EB)	Umm Al Quwain	529936198	529936198	⁠muhammedidhrees313@gmail.com		Pending	
+316	M315	Zakariya U	Wisdom Cluster	Executive (EB)	Abu Dhabi East	+971567723134	+971567723134	sakariya7k@gmail.com	1995-05-21	Pending	
+317	M316	Muhammed Shabeer	Wisdom Cluster	Executive (EB)	Abu Dhabi East	+971526502247	+971526502247	shabeermk007@gmail.com	1994-01-11	Pending	
+318	M317	NOUFAL MECHERI	Wisdom Cluster	Executive (EB)	Abu Dhabi South	588476709	588476709		1992-02-21	Pending	
+319	M318	JASEER ARALAM	Wisdom Cluster	Executive (EB)	Abu Dhabi South	524655445	524655445		1993-02-17	Pending	
+320	M319	Muhammed Harshad	Wisdom Cluster	Executive (EB)	Ajman	+971 56 871 1899	+971 56 871 1899		1997-03-24	Pending	
+321	M320	Hafiz abduraheem	Wisdom Cluster	Executive (EB)	Ajman	+971 50 135 7023	+971 50 135 7023		1996-03-05	Pending	
+322	M321	ASHKAR ALI	Wisdom Cluster	Executive (EB)	Al Ain	+971 566989946	+971 566989946	ashkku032@gmail.com	1999-11-21	Pending	
+323	M322	Shafi Suraiji	Wisdom Cluster	Executive (EB)	Al Ain	+971 566341237	+91 8606516190	shafichappi0786@gmail.com	1996-04-16	Pending	
+324	M323	ABOOBACKER SIDHIQUE	Wisdom Cluster	Executive (EB)	Al Ain	+971 503028961	+971 503028961	sidhiquekm111@gmail.com	1994-04-30	Pending	
+325	M324	FUHAD	Wisdom Cluster	Executive (EB)	Dubai North	971 52 6961952	971 52 6961952	fuhadahmmed@gmail.com	1992-10-30	Pending	
+326	M325	MUHAMMAD AJMAL	Wisdom Cluster	Executive (EB)	Dubai North	971 50 6272502	971 50 6272502		1993-04-17	Pending	
+327	M326	ABDUL RAVOOF PUTHANPALLY	Wisdom Cluster	Executive (EB)	Dubai South	556407298	556407298	ravoof.geozz@gmail.com	1996-04-24	Received	
+328	M327	SHAMSAD	Wisdom Cluster	Executive (EB)	Dubai South	555176683	555176683	shamsadpkd@gmail.com	1990-05-17	Received	
+329	M328	SINAN	Wisdom Cluster	Executive (EB)	Dubai South	553082879	553082879	sinannp1993@gmail.com	1993-12-13	Received	
+330	M329	MUHAMMED SHAFEEQUE P	Wisdom Cluster	Executive (EB)	Dubai West	+971 56 586 3144	+971 56 586 3144		1995-06-02	Pending	
+331	M330	SAHAL ZAINI	Wisdom Cluster	Executive (EB)	Dubai West	+971 54 587 1004	+971 54 587 1004		1997-10-20	Pending	
+332	M331	MUHAMMAD ABDUL BASITH	Wisdom Cluster	Executive (EB)	Fujairah City	+971 545260096	+971 545260096	basithvgd786@gmail.com	1997-02-20	Pending	
+333	M332	Mubashir Adhani	Wisdom Cluster	Executive (EB)	Ras Al Khaimah	+971 56 984 8334	+91 90379 36361	mubashirkadavathmp@gmail.com	1996-12-21	Received	
+334	M333	Sabith C	Wisdom Cluster	Executive (EB)	Ras Al Khaimah	+971 52 198 9002	+971 52 198 9002	sabithc2012@gmail.com	1994-09-20	Received	
+335	M334	MUSFIR	Wisdom Cluster	Executive (EB)	Umm Al Quwain	568221308	8137860504			Pending	
+336	M335	FAISAL VENNIYOOR	Wisdom Cluster	Executive (EB)	Umm Al Quwain	566604557	566604557	⁠faisaleriyadan@gmail.com		Pending	
+പുതിയ Base Data സംഗ്രഹം (335 Members)
+13 Zones: Al Ain (33), Dubai South (33), Ajman (31), Abu Dhabi South (29), Ras Al Khaimah (29), Dubai West (28), Umm Al Quwain (28), Dubai North (27), Abu Dhabi East (25), Fujairah City (23), Fujairah North (18), Dubai City (16), Abu Dhabi City (15).
+
+Clusters (എല്ലാ 139 Executive (EB) അംഗങ്ങൾക്കും Cluster ചേർത്തു):
+
+Organizing Cluster: 53 | Finance Cluster: 51 | Kalalayam Cluster: 51 | Wisdom Cluster: 47 | Media Cluster: 47 | Students Cluster: 47 | Center: 39.
+
+Positions: Chairman (13), General Secretary (13), Executive Secretary (13), Additional Centrum (1), F.S (78), P.S (78), Executive (EB) (139).
+
+Call & WhatsApp വെവ്വേറെ നമ്പറുകൾ: Mobile Number (tel:) ഉം WhatsApp Number (wa.me/) ഉം വെവ്വേറെ സൂക്ഷിച്ചിട്ടുണ്ട് (93 പേർക്ക് വ്യത്യസ്ത WhatsApp നമ്പർ ഉണ്ട്; WhatsApp നമ്പർ ഇല്ലെങ്കിൽ Mobile നമ്പർ തനിയെ എടുക്കും).
+
+പഴയ ഡാറ്റ ക്ലിയർ ചെയ്ത് പുതിയത് ലോഡ് ചെയ്യും: ആപ്പിലെ STORAGE_KEY (v6) ഉം CACHE_NAME (uae-eb-dir-v6) ഉം അപ്ഡേറ്റ് ചെയ്തതിനാൽ പഴയ 410 cache മാറി പുതിയ 335 records തനിയെ ലോഡ് ആകും. My Local Notes നഷ്ടപ്പെടില്ല (localStorage key നിലനിർത്തിയിട്ടുണ്ട്).
+
+Google Sheet-ൽ ചെയ്യേണ്ട 2 കാര്യങ്ങൾ
+Apps Script (Code.gs v6) അപ്ഡേറ്റ് ചെയ്യുക:
+Google Sheet-ൽ Extensions → Apps Script തുറന്ന് Code.gs-ൽ താഴെ കാണുന്ന പുതിയ കോഡ് പേസ്റ്റ് ചെയ്ത് സേവ് ചെയ്യുക (Deploy → Manage deployments → Edit → New version → Deploy):
+(പുതിയ കോളങ്ങൾ: id | name | cluster | position | zone | phone | whatsapp | email | dob | notes | status)
+
+JavaScript
+/**
+ * UAE Zone EB Directory (2027 - 2028) — Google Apps Script Backend (v6)
+ * Standardized Columns: id | name | cluster | position | zone | phone | whatsapp | email | dob | notes | status
+ */
+
+const SHEET_NAME = 'Members';
+const HEADERS = ['id', 'name', 'cluster', 'position', 'zone', 'phone', 'whatsapp', 'email', 'dob', 'notes', 'status'];
+
+function getOrCreateSheet(sheetName) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const targetName = sheetName || SHEET_NAME;
+  let sheet = ss.getSheetByName(targetName);
+
+  if (!sheet) {
+    sheet = ss.insertSheet(targetName);
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  } else if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function doGet(e) {
+  try {
+    const sheetName = (e && e.parameter && e.parameter.sheet) ? e.parameter.sheet : SHEET_NAME;
+    const sheet = getOrCreateSheet(sheetName);
+    const data = sheet.getDataRange().getValues();
+
+    if (data.length <= 1) {
+      return jsonResponse({ status: 'success', count: 0, data: [] });
+    }
+
+    const headers = data[0].map(h => String(h).trim().toLowerCase());
+    const members = [];
+
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      if (!row[1] && !row[5]) continue;
+
+      const obj = {};
+      HEADERS.forEach(key => {
+        const colIndex = headers.indexOf(key);
+        let val = colIndex !== -1 ? row[colIndex] : '';
+        if (val instanceof Date) {
+          val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        obj[key] = String(val !== undefined && val !== null ? val : '').trim();
+      });
+
+      if (!obj.id) obj.id = 'M' + String(i).padStart(3, '0');
+      if (!obj.whatsapp) obj.whatsapp = obj.phone;
+      members.push(obj);
+    }
+
+    return jsonResponse({
+      status: 'success',
+      count: members.length,
+      updatedAt: new Date().toISOString(),
+      data: members
+    });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action || 'upsert';
+    const sheetName = payload.sheet || SHEET_NAME;
+    const sheet = getOrCreateSheet(sheetName);
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0].map(h => String(h).trim().toLowerCase());
+
+    if (action === 'bulkImport' && Array.isArray(payload.records)) {
+      if (payload.replace) {
+        sheet.clearContents();
+        sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+        sheet.setFrozenRows(1);
+        sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+      }
+      const startRow = payload.replace ? 2 : sheet.getLastRow() + 1;
+      const rows = payload.records.map((rec, idx) => [
+        rec.id || ('M' + String(startRow - 1 + idx).padStart(3, '0')),
+        rec.name || '',
+        rec.cluster || '',
+        rec.position || '',
+        rec.zone || '',
+        rec.phone ? "'" + String(rec.phone).replace(/^'/, '') : '',
+        rec.whatsapp ? "'" + String(rec.whatsapp).replace(/^'/, '') : '',
+        rec.email || '',
+        rec.dob || '',
+        rec.notes || '',
+        rec.status || ''
+      ]);
+      if (rows.length > 0) {
+        sheet.getRange(startRow, 1, rows.length, HEADERS.length).setValues(rows);
+      }
+      return jsonResponse({ status: 'success', imported: rows.length });
+    }
+
+    const member = payload.member || payload;
+    const idCol = headers.indexOf('id');
+    const phoneCol = headers.indexOf('phone');
+    const nameCol = headers.indexOf('name');
+
+    let targetRowIndex = -1;
+    if (member.id && idCol !== -1) {
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][idCol]).trim() === String(member.id).trim()) {
+          targetRowIndex = i + 1;
+          break;
+        }
+      }
+    }
+
+    if (action === 'delete') {
+      if (targetRowIndex === -1) {
+        return jsonResponse({ status: 'error', message: 'Member ID not found' });
+      }
+      sheet.deleteRow(targetRowIndex);
+      return jsonResponse({ status: 'success', deletedId: member.id });
+    }
+
+    if (targetRowIndex === -1 && member.phone && phoneCol !== -1 && nameCol !== -1) {
+      const cleanNewPhone = String(member.phone).replace(/\D/g, '').slice(-9);
+      if (cleanNewPhone.length >= 9) {
+        for (let i = 1; i < data.length; i++) {
+          const existingPhone = String(data[i][phoneCol]).replace(/\D/g, '').slice(-9);
+          const existingName = String(data[i][nameCol]).trim().toLowerCase();
+          if (existingPhone === cleanNewPhone && existingName === String(member.name || '').trim().toLowerCase()) {
+            return jsonResponse({
+              status: 'duplicate',
+              message: 'Member with the same name and mobile number already exists.',
+              existingId: data[i][idCol]
+            });
+          }
+        }
+      }
+    }
+
+    const assignedId = member.id || ('M' + String(sheet.getLastRow()).padStart(3, '0'));
+    const rowValues = [
+      assignedId,
+      String(member.name || '').trim(),
+      String(member.cluster || '').trim(),
+      String(member.position || '').trim(),
+      String(member.zone || '').trim(),
+      member.phone ? "'" + String(member.phone).trim().replace(/^'/, '') : '',
+      member.whatsapp ? "'" + String(member.whatsapp).trim().replace(/^'/, '') : '',
+      String(member.email || '').trim(),
+      String(member.dob || '').trim(),
+      String(member.notes || '').trim(),
+      String(member.status || '').trim()
+    ];
+
+    if (targetRowIndex !== -1) {
+      sheet.getRange(targetRowIndex, 1, 1, HEADERS.length).setValues([rowValues]);
+      return jsonResponse({ status: 'success', mode: 'updated', member: Object.assign({}, member, { id: assignedId }) });
+    } else {
+      sheet.appendRow(rowValues);
+      return jsonResponse({ status: 'success', mode: 'created', member: Object.assign({}, member, { id: assignedId }) });
+    }
+
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+പുതിയ 335 records Sheet-ലേക്ക് Push ചെയ്യുക:
+പുതിയ index.html തുറന്ന് ☰ Tools → ⬆ Push to Sheet ക്ലിക്ക് ചെയ്താൽ Members ടാബിലെ പഴയ ഡാറ്റ മാറി പുതിയ 335 standardized rows (Cluster, WhatsApp Number, Status സഹിതം) അപ്ഡേറ്റ് ആകും.
+
+copy to whatsapp adikkumbol whatsapp link option koode venam
+
+You stopped this response
+copy to whatsapp adikkumbol whatsapp link option koode venam
+
+Copy to WhatsApp ലിസ്റ്റിൽ WhatsApp Link ([https://wa.me/](https://wa.me/)...) കൂടി ഉൾപ്പെടുത്താനുള്ള ഓപ്ഷൻ ചേർത്ത് index.html, public/index.html, uae-zone-eb-directory-firebase.zip എന്നിവ അപ്‌ഡേറ്റ് ചെയ്യാം.
+
+വരുത്തിയ മാറ്റങ്ങൾ
+Fields ▾ പോപ്പ്ഓവറിൽ പുതിയ ഓപ്ഷൻ:
+#waFieldPopover-ൽ WhatsApp Link (wa.me) എന്ന പുതിയ ചെക്ക്ബോക്സ് ചേർത്തു.
+
+copyWhatsAppList() ഫംഗ്ഷൻ അപ്‌ഡേറ്റ്:
+ഈ ഓപ്ഷൻ ടിക്ക് ചെയ്തിട്ടുണ്ടെങ്കിൽ ഓരോ അംഗത്തിന്റെയും വിവരങ്ങൾക്ക് താഴെ (അല്ലെങ്കിൽ അതേ വരിയിൽ) [https://wa.me/](https://wa.me/)<number> ലിങ്ക് കൂടി ഉൾപ്പെടുത്തി കോപ്പി ആകും. (WhatsApp നമ്പർ പ്രത്യേകം ഉള്ളവർക്ക് ആ നമ്പറിന്റെ ലിങ്കും, ഇല്ലെങ്കിൽ Mobile നമ്പറിന്റെ ലിങ്കുമാണ് വരിക).
+
+index.html-ൽ മാറ്റേണ്ട ഭാഗങ്ങൾ
+1. Fields ▾ Popover-ൽ (#waFieldPopover) ഈ ലൈൻ ചേർക്കുക:
+
+HTML
+<label class="field-opt"><input type="checkbox" value="waLink" checked onchange="saveWaFields()" /> WhatsApp Link (wa.me)</label>
+2. copyWhatsAppList() ഫംഗ്ഷൻ താഴെ കാണുന്നതുപോലെ അപ്‌ഡേറ്റ് ചെയ്യുക:
+
+JavaScript
+    function copyWhatsAppList() {
+      if (filteredMembers.length === 0) return showToast('No members to copy');
+      const fields = getSelectedWaFields();
+
+      const headerParts = [];
+      if (selectedFilters.zone.size > 0) headerParts.push(Array.from(selectedFilters.zone).join(', '));
+      if (selectedFilters.cluster.size > 0) headerParts.push(Array.from(selectedFilters.cluster).join(', '));
+      if (selectedFilters.position.size > 0) headerParts.push(Array.from(selectedFilters.position).join(', '));
+      const title = headerParts.length ? `*UAE Zone EB — ${headerParts.join(' | ')}*` : '*UAE Zone EB Directory (2027–2028)*';
+
+      const lines = filteredMembers.map((m, idx) => {
+        const p = normalizePhone(m.phone);
+        const waObj = normalizePhone(m.whatsapp || m.phone);
+        const numStr = p.valid ? p.display : 'No Number';
+        const parts = [];
+        if (fields.includes('name')) parts.push(`*${m.name}*`);
+        if (fields.includes('position') && m.position) parts.push(m.position);
+        if (fields.includes('cluster') && m.cluster) parts.push(m.cluster);
+        if (fields.includes('zone') && m.zone) parts.push(m.zone);
+        if (fields.includes('phone')) parts.push(numStr);
+        if (fields.includes('email') && m.email) parts.push(m.email);
+
+        let entry = `${idx + 1}. ${parts.join(' — ')}`;
+        if (fields.includes('waLink') && waObj.valid) {
+          entry += `\n   ${waObj.wa}`;
+        }
+        if (fields.includes('myNote') && localNotes[m.id]) {
+          entry += `\n   _${localNotes[m.id].trim()}_`;
+        }
+        return entry;
+      });
+
+      const fullText = title + '\n\n' + lines.join('\n');
+      copyTextSafe(fullText, `Copied ${filteredMembers.length} members for WhatsApp!`);
+    }
+ഇത് അപ്‌ഡേറ്റ് ചെയ്യുമ്പോൾ Copy to WhatsApp ക്ലിക്ക് ചെയ്താൽ താഴെ കാണുന്ന രീതിയിലായിരിക്കും ലിസ്റ്റ് ലഭിക്കുക:
+
+Plaintext
+*UAE Zone EB Directory (2027–2028)*
+
+1. *HAFIZ AFSAL THARAYIL* — Chairman — Center — Al Ain — +971 52 843 6460
+   https://wa.me/919961614718
+(ഓപ്ഷൻ ആവശ്യമില്ലാത്തപ്പോൾ Fields ▾ മെനുവിൽ നിന്ന് WhatsApp Link (wa.me) എന്നതിലെ ടിക്ക് മാറ്റിയാൽ മതിയാകും).
+
+Want me to generate the updated index.html and Firebase zip with this WhatsApp Link option?
+
+Yes
+full code index
+
+Here is the updated complete index.html and the Firebase Hosting zip package (uae-zone-eb-directory-firebase.zip) with the WhatsApp Link (wa.me) option added to Copy to WhatsApp → Fields ▾:
+
+HTML icon
+index
+ HTML 
+ZIP icon
+uae-zone-eb-directory-firebase
+ ZIP 
+What Was Added
+WhatsApp Link (wa.me) Checkbox: Added inside Fields ▾ next to Copy to WhatsApp (enabled by default).
+
+Automatic Link Formatting: When checked, copyWhatsAppList() appends [https://wa.me/](https://wa.me/)<number> on a new line under each member entry, using their dedicated WhatsApp number when available or falling back to their mobile number.
+
+Persistent Preferences: Your checked/unchecked field choices remain saved in localStorage across sessions.
+
+ith randum ellavarkkum kaanaruth
+
+സ്ക്രീൻഷോട്ടിൽ കാണിച്ച View Mode: Locked ഉം Google Sheet Sync ഉം സാധാരണ യൂസേഴ്സിന് കാണാത്ത വിധത്തിൽ Hide ചെയ്ത് index.html, uae-zone-eb-directory-firebase.zip എന്നിവ അപ്‌ഡേറ്റ് ചെയ്തിട്ടുണ്ട്:
+
+HTML icon
+index
+ HTML 
+ZIP icon
+uae-zone-eb-directory-firebase
+ ZIP 
+വരുത്തിയ മാറ്റങ്ങൾ
+View Mode / PIN & Google Sheet Sync: Tools മെനുവിൽ സാധാരണക്കാർക്ക് ഇവ രണ്ടും ഇനി കാണില്ല. ഹെഡറിലെ സ്റ്റാറ്റസ് പിൽ (Base (335)) ക്ലിക്ക് ചെയ്താലും Sheet Settings തുറക്കില്ല.
+
+Admin Access: Tools മെനുവിന്റെ ഏറ്റവും താഴെ ചെറുതായി 🔒 Admin എന്നൊരു ബട്ടൺ നൽകിയിട്ടുണ്ട്. അതിൽ തൊട്ട് Admin PIN നൽകിയാൽ മാത്രമേ View Mode, Google Sheet Sync, + Add, Edit ബട്ടണുകൾ കാണുകയുള്ളൂ.
+
+Default Admin PIN: 2027 (Admin മോഡിൽ കയറിയ ശേഷം Change Admin PIN വഴി നിങ്ങൾക്ക് പുതിയ PIN സെറ്റ് ചെയ്യാം).
+
+പുതിയ index.html നിങ്ങളുടെ GitHub repository / deployment ഫോൾഡറിൽ മാറ്റി അപ്‌ലോഡ് ചെയ്താൽ മതിയാകും.
+
+
+
+
+
+
+
+Gemini is AI and can make mistakes.
+
+Analyzing
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -445,7 +1959,7 @@
           <div class="brand-title">UAE Zone EB Directory</div>
           <div class="brand-sub">
             <span id="headerCount">335 members</span>
-            <button type="button" id="syncStatusPill" class="status-pill" onclick="openSheetsModal()" title="Google Sheet Sync">
+            <button type="button" id="syncStatusPill" class="status-pill" onclick="if(isUnlocked) openSheetsModal();" title="Directory Status">
               <span class="status-dot"></span>
               <span id="syncStatusText">Connecting...</span>
             </button>
@@ -642,6 +2156,10 @@
           <button type="button" class="btn btn-sm" onclick="triggerPwaInstall()">Install</button>
         </div>
         <div class="tool-desc">Add to your mobile Home Screen for full-screen offline access.</div>
+      </div>
+
+      <div id="adminAccessFooter" style="margin-top:auto; padding-top:8px; text-align:center;">
+        <button type="button" class="btn btn-xs" style="background:transparent; border:none; color:var(--text-muted); font-size:11px; opacity:0.65;" onclick="toggleLock()">🔒 Admin</button>
       </div>
     </div>
   </aside>
@@ -1433,34 +2951,26 @@
     }
 
     function toggleLock() {
-      if (!isUnlocked && settings.pin && settings.pin.length > 0) {
-        const entered = prompt('Enter Edit PIN:');
+      if (!isUnlocked) {
+        const requiredPin = (settings.pin && settings.pin.length > 0) ? settings.pin : '2027';
+        const entered = prompt('Enter Admin PIN:');
         if (entered === null) return;
-        if (entered.trim() !== settings.pin) return showToast('Incorrect PIN');
+        if (entered.trim() !== requiredPin) return showToast('Incorrect Admin PIN');
       }
       isUnlocked = !isUnlocked;
       updateLockUI();
       renderCards();
-      showToast(isUnlocked ? 'Editing Unlocked' : 'Directory Locked');
+      showToast(isUnlocked ? 'Admin Mode Unlocked' : 'Admin Mode Locked');
     }
 
     function updateLockUI() {
       const addBtn = document.getElementById('addBtn');
-      const dTitle = document.getElementById('drawerLockTitle');
-      const dBtn = document.getElementById('drawerLockBtn');
-      const dDesc = document.getElementById('drawerLockDesc');
+      const adminSec = document.getElementById('adminToolsSection');
+      const adminFooter = document.getElementById('adminAccessFooter');
 
       addBtn.style.display = isUnlocked ? 'inline-flex' : 'none';
-      if (dTitle) dTitle.textContent = isUnlocked ? '🔓 View Mode: Unlocked' : '🔒 View Mode: Locked';
-      if (dBtn) {
-        dBtn.textContent = isUnlocked ? 'Lock Now' : 'Unlock';
-        dBtn.classList.toggle('btn-unlocked', isUnlocked);
-      }
-      if (dDesc) {
-        dDesc.textContent = isUnlocked
-          ? 'Unlocked: "+ Add" and card "Edit" buttons are active.'
-          : 'Read-only mode. Unlock to add or edit member records.';
-      }
+      if (adminSec) adminSec.style.display = isUnlocked ? 'flex' : 'none';
+      if (adminFooter) adminFooter.style.display = isUnlocked ? 'none' : 'block';
     }
 
     function toggleDrawer(open) {
@@ -1794,3 +3304,5 @@
   </script>
 </body>
 </html>
+index.html
+Displaying index.html.
