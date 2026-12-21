@@ -451,6 +451,14 @@
       </div>
 
       <div class="tool-card">
+  <div class="tool-head">
+    <div class="tool-name">🔑 Change Password</div>
+    <button type="button" class="btn btn-sm" onclick="openChangePasswordModal()">Update</button>
+  </div>
+  <div class="tool-desc">Change your account login password securely.</div>
+</div>
+      
+      <div class="tool-card">
         <div class="tool-head">
           <div class="tool-name">📝 My Local Notes (<span id="notesCountBadge">0</span>)</div>
           <button type="button" id="notesFilterBtn" class="btn btn-sm" onclick="toggleNotesOnlyFilter()">Show Noted</button>
@@ -1326,5 +1334,33 @@
 
     initApp();
   </script>
+  <!-- Change Password Modal -->
+<div id="changePassModal" class="modal">
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-head">
+      <div class="modal-title">🔑 Change Password</div>
+      <button type="button" class="btn btn-sm" onclick="closeModal('changePassModal')">✕</button>
+    </div>
+    <form onsubmit="submitChangePassword(event)" class="modal-body">
+      <div id="changePassError" class="login-error"></div>
+      <div class="field">
+        <label>Current Password *</label>
+        <input type="password" id="cpCurrent" required autocomplete="current-password" />
+      </div>
+      <div class="field">
+        <label>New Password *</label>
+        <input type="password" id="cpNew" required minlength="4" autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label>Confirm New Password *</label>
+        <input type="password" id="cpConfirm" required minlength="4" autocomplete="new-password" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button type="button" class="btn btn-sm" onclick="closeModal('changePassModal')">Cancel</button>
+        <button type="submit" id="cpSubmitBtn" class="btn btn-sm btn-primary">Save Password</button>
+      </div>
+    </form>
+  </div>
+</div>
 </body>
 </html>
