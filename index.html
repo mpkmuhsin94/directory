@@ -445,6 +445,14 @@
 
       <div class="tool-card">
         <div class="tool-head">
+          <div class="tool-name">✉️ Show Email Addresses</div>
+          <button type="button" id="emailToggleBtn" class="btn btn-sm" onclick="toggleShowEmail()">Off</button>
+        </div>
+        <div class="tool-desc">Toggle whether email addresses are shown on member cards.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head">
           <div class="tool-name">📝 My Local Notes (<span id="notesCountBadge">0</span>)</div>
           <button type="button" id="notesFilterBtn" class="btn btn-sm" onclick="toggleNotesOnlyFilter()">Show Noted</button>
         </div>
@@ -624,6 +632,7 @@
     let isUnlocked = false;
     let auditOnly = false;
     let notesOnly = false;
+    let showEmail = false;
     let deferredPrompt = null;
     let idleTimer = null;
 
@@ -950,6 +959,17 @@
       updateNotesBadge(); applyFilters(); closeModal("noteModal"); showToast("Note removed");
     }
 
+    function toggleShowEmail() {
+      showEmail = !showEmail;
+      const btn = document.getElementById("emailToggleBtn");
+      if (btn) {
+        btn.textContent = showEmail ? "On" : "Off";
+        btn.classList.toggle("btn-primary", showEmail);
+      }
+      renderCards();
+      showToast(showEmail ? "Email addresses shown" : "Email addresses hidden");
+    }
+
     function toggleNotesOnlyFilter() {
       notesOnly = !notesOnly;
       const btn = document.getElementById("notesFilterBtn");
@@ -1089,7 +1109,7 @@
               <div class="card-meta">
                 <div class="meta-line">📞 <strong>${escapeHtml(callObj.display)}</strong></div>
                 ${waObj.valid && waObj.display !== callObj.display ? `<div class="meta-line">💬 WA: ${escapeHtml(waObj.display)}</div>` : ""}
-                ${m.email ? `<div class="meta-line">✉️ ${escapeHtml(m.email)}</div>` : ""}
+                ${showEmail && m.email ? `<div class="meta-line">✉️ ${escapeHtml(m.email)}</div>` : ""}
                 ${m.notes ? `<div class="meta-line">🏷️ ${escapeHtml(m.notes)}</div>` : ""}
               </div>
               <div class="card-actions">
