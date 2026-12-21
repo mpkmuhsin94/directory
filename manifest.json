@@ -1,0 +1,18 @@
+{
+  "name": "UAE Zone EB Directory 2027-2028",
+  "short_name": "UAE EB Dir",
+  "description": "UAE Zone Executive Board Member Directory (2027-2028)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
