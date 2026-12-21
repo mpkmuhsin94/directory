@@ -49,6 +49,7 @@
       padding-bottom: 76px;
     }
 
+    /* Full-Screen Login Lock */
     #loginScreen {
       position: fixed; inset: 0; z-index: 200;
       background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
@@ -110,4 +111,1177 @@
     .status-pill.syncing { background: #fffbeb; color: #b45309; border-color: #fde68a; }
     .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
-    .header-actions { display: flex; align-items: center; gap: 5px; flex
+    .header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      font-family: inherit; font-weight: 600; font-size: 12.5px;
+      padding: 7px 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      transition: all 0.15s ease; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 6px 9px; font-size: 11.5px; border-radius: 8px; }
+    .btn-xs { padding: 5px 8px; font-size: 11px; border-radius: 7px; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 10px 12px; }
+    .filter-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow-sm); margin-bottom: 10px;
+    }
+    .search-row { position: relative; margin-bottom: 8px; }
+    .search-input {
+      width: 100%; font-family: inherit; font-size: 13.5px; font-weight: 500;
+      padding: 9px 32px 9px 34px; border-radius: 9px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--text); outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); background: #fff; }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; font-size: 13px; }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: var(--surface-alt); border: none; color: var(--text-muted);
+      width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+      display: none; align-items: center; justify-content: center; font-size: 11px;
+    }
+    .search-clear.visible { display: flex; }
+
+    .multi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .ms-wrapper { position: relative; min-width: 0; }
+    .ms-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      padding: 7px 8px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface);
+      font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; min-width: 0;
+    }
+    .ms-trigger.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .ms-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .ms-caret { font-size: 9px; color: var(--text-muted); flex-shrink: 0; }
+    .ms-badge { background: var(--primary); color: #fff; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px; flex-shrink: 0; }
+    .ms-dropdown {
+      position: fixed; left: 12px; right: 12px; top: auto; margin-top: 4px;
+      z-index: 65; background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; box-shadow: var(--shadow-lg); display: none; flex-direction: column; max-height: 290px;
+    }
+    @media (min-width: 680px) { .ms-dropdown { position: absolute; left: 0; right: 0; top: calc(100% + 4px); min-width: 220px; } }
+    .ms-dropdown.open { display: flex; }
+    .ms-head { padding: 8px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .ms-search { width: 100%; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border); font-family: inherit; font-size: 12px; outline: none; }
+    .ms-actions { display: flex; justify-content: space-between; font-size: 11px; }
+    .ms-link { background: none; border: none; color: var(--primary); font-weight: 700; cursor: pointer; padding: 2px 4px; font-family: inherit; font-size: 11px; }
+    .ms-list { overflow-y: auto; padding: 4px; }
+    .ms-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
+    .ms-item:hover { background: var(--surface-alt); }
+    .ms-item-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ms-item input[type="checkbox"] { accent-color: var(--primary); width: 15px; height: 15px; flex-shrink: 0; }
+    .ms-item-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-item-count { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+
+    .chips-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; align-items: center; }
+    .chips-row:empty { display: none; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+    .chip button { background: none; border: none; color: inherit; font-weight: 800; cursor: pointer; padding: 0; font-size: 13px; line-height: 1; }
+
+    .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; flex-wrap: nowrap; }
+    .count-text { font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .count-text strong { color: var(--text); }
+    .bulk-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; position: relative; }
+
+    .field-popover { position: absolute; top: calc(100% + 6px); right: 0; z-index: 45; width: 230px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 10px; display: none; }
+    .field-popover.open { display: block; }
+    .field-popover-title { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+    .field-opt { display: flex; align-items: center; gap: 8px; padding: 5px 4px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .field-opt input { accent-color: var(--primary); width: 15px; height: 15px; }
+
+    .audit-banner { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; margin-bottom: 10px; background: var(--warn-soft); border: 1px solid #fcd34d; color: #92400e; font-size: 12px; font-weight: 600; }
+    .audit-banner.active { display: flex; }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 9px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .card.audit-flag { border-left: 4px solid var(--warn); }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .card-identity { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+    .avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: 12.5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .card-name { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.25; word-break: break-word; }
+    .card-role { font-size: 11.5px; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 600; background: var(--surface-alt); color: #334155; border: 1px solid var(--border); }
+    .badge-cluster { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .badge-warn { background: var(--warn-soft); color: #b45309; border-color: #fde68a; }
+    .badge-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+
+    .card-meta { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); padding-top: 6px; border-top: 1px dashed var(--border); }
+    .meta-line { display: flex; align-items: center; gap: 6px; word-break: break-all; }
+    .meta-line strong { color: var(--text); font-weight: 600; }
+
+    .card-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 6px; }
+    .act-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 9px; border-radius: 9px; font-size: 12px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); cursor: pointer; font-family: inherit; }
+    .act-call { background: var(--surface-alt); color: var(--text); }
+    .act-wa { background: var(--whatsapp-soft); color: var(--whatsapp); border-color: #bbf7d0; }
+    .act-note { background: var(--surface); color: var(--text-muted); padding: 7px 10px; }
+    .act-note.has-note { background: var(--note-bg); color: var(--note-text); border-color: var(--note-border); font-weight: 800; }
+    .note-dot { width: 7px; height: 7px; border-radius: 50%; background: #eab308; display: inline-block; flex-shrink: 0; }
+    .act-disabled { opacity: 0.42; pointer-events: none; }
+
+    .note-rendered-view { background: var(--note-bg); border: 1px solid var(--note-border); color: #422006; border-radius: 11px; padding: 12px 13px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; max-height: 48vh; overflow-y: auto; }
+    .note-rendered-view strong { font-weight: 800; color: #0f172a; }
+    .note-rendered-view em { font-style: italic; }
+    .note-rendered-view del { text-decoration: line-through; opacity: 0.75; }
+    .note-rendered-view code { background: rgba(15, 23, 42, 0.08); padding: 1px 5px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+    .format-hint { font-size: 11px; color: var(--text-muted); background: var(--surface-alt); padding: 6px 9px; border-radius: 8px; }
+
+    .backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 60; display: none; }
+    .backdrop.open { display: block; }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 380px; background: var(--surface); z-index: 70; box-shadow: var(--shadow-lg); transform: translateX(100%); transition: transform 0.22s ease; display: flex; flex-direction: column; }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .drawer-title { font-size: 15.5px; font-weight: 800; }
+    .drawer-body { padding: 12px 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 9px; }
+
+    .tool-card { border: 1px solid var(--border); border-radius: 12px; padding: 11px; background: var(--bg); display: flex; flex-direction: column; gap: 7px; }
+    .tool-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tool-name { font-size: 13px; font-weight: 700; }
+    .tool-desc { font-size: 11.5px; color: var(--text-muted); }
+
+    .modal { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal.open { display: flex; }
+    .modal-box { width: 100%; max-width: 500px; max-height: 90vh; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-lg); border: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+    .modal-head { padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-size: 15px; font-weight: 800; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
+    .modal-foot { padding: 11px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: var(--bg); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    @media (max-width: 480px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+    .field input, .field select, .field textarea { font-family: inherit; font-size: 13px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); outline: none; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #fff; padding: 9px 15px; border-radius: 999px; font-size: 12px; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 100; opacity: 0; pointer-events: none; transition: all 0.2s; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .empty-state { text-align: center; padding: 40px 16px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Screen Login Lock -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo">UAE</div>
+        <div style="font-size:17px; font-weight:800; color:var(--text);">UAE Zone EB Directory</div>
+        <div style="font-size:12px; color:var(--text-muted);">Secured Sign-in (Auto-logout after 1 hr idle)</div>
+      </div>
+      <div id="loginError" class="login-error"></div>
+      <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="padding:10px; font-size:13.5px; margin-top:4px;">Unlock Directory</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">UAE</div>
+        <div class="brand-text">
+          <div class="brand-title">UAE Zone EB Directory</div>
+          <div class="brand-sub">
+            <span id="headerCount">Locked</span>
+            <span id="syncStatusPill" class="status-pill"><span class="status-dot"></span><span id="syncStatusText">Offline</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="addBtn" class="btn btn-primary btn-sm" style="display:none;" onclick="openMemberModal()">+ Add</button>
+        <button type="button" class="btn btn-sm" onclick="toggleDrawer(true)">☰ Tools</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filter-panel">
+      <div class="search-row">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="Search name, mobile, note, entity..." autocomplete="off" />
+        <button type="button" id="searchClear" class="search-clear" onclick="clearSearch()">✕</button>
+      </div>
+
+      <div class="multi-grid">
+        <div class="ms-wrapper" id="ms-entity">
+          <button type="button" class="ms-trigger" onclick="toggleMsDropdown('entity', event)">
+            <span class="ms-trigger-label" id="ms-label-entity">Entity</span>
+            <span class="ms-badge" id="ms-badge-entity" style="display:none;">0</span>
+            <span class="ms-caret">▾</span>
+          </button>
+          <div class="ms-dropdown" id="ms-drop-entity" onclick="event.stopPropagation()">
+            <div class="ms-head">
+              <input type="text" class="ms-search" placeholder="Filter entities..." oninput="filterMsOptions('entity', this.value)" />
+              <div class="ms-actions">
+                <button type="button" class="ms-link" onclick="selectAllMs('entity')">Select All</button>
+                <button type="button" class="ms-link" onclick="clearMs('entity')">Clear</button>
+              </div>
+            </div>
+            <div class="ms-list" id="ms-list-entity"></div>
+          </div>
+        </div>
+
+        <div class="ms-wrapper" id="ms-cluster">
+          <button type="button" class="ms-trigger" onclick="toggleMsDropdown('cluster', event)">
+            <span class="ms-trigger-label" id="ms-label-cluster">Cluster</span>
+            <span class="ms-badge" id="ms-badge-cluster" style="display:none;">0</span>
+            <span class="ms-caret">▾</span>
+          </button>
+          <div class="ms-dropdown" id="ms-drop-cluster" onclick="event.stopPropagation()">
+            <div class="ms-head">
+              <input type="text" class="ms-search" placeholder="Filter clusters..." oninput="filterMsOptions('cluster', this.value)" />
+              <div class="ms-actions">
+                <button type="button" class="ms-link" onclick="selectAllMs('cluster')">Select All</button>
+                <button type="button" class="ms-link" onclick="clearMs('cluster')">Clear</button>
+              </div>
+            </div>
+            <div class="ms-list" id="ms-list-cluster"></div>
+          </div>
+        </div>
+
+        <div class="ms-wrapper" id="ms-position">
+          <button type="button" class="ms-trigger" onclick="toggleMsDropdown('position', event)">
+            <span class="ms-trigger-label" id="ms-label-position">Position</span>
+            <span class="ms-badge" id="ms-badge-position" style="display:none;">0</span>
+            <span class="ms-caret">▾</span>
+          </button>
+          <div class="ms-dropdown" id="ms-drop-position" onclick="event.stopPropagation()">
+            <div class="ms-head">
+              <input type="text" class="ms-search" placeholder="Filter positions..." oninput="filterMsOptions('position', this.value)" />
+              <div class="ms-actions">
+                <button type="button" class="ms-link" onclick="selectAllMs('position')">Select All</button>
+                <button type="button" class="ms-link" onclick="clearMs('position')">Clear</button>
+              </div>
+            </div>
+            <div class="ms-list" id="ms-list-position"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips-row" id="activeChips"></div>
+    </section>
+
+    <div id="auditBanner" class="audit-banner">
+      <span>⚠️ Audit: Missing mobile or email</span>
+      <button type="button" class="btn btn-xs" onclick="toggleAuditMode(false)">Exit</button>
+    </div>
+
+    <div class="toolbar-row">
+      <div class="count-text" id="toolbarCount"><strong>0</strong> / <strong>0</strong></div>
+      <div class="bulk-group">
+        <button type="button" id="resetBtn" class="btn btn-xs" onclick="resetAllFilters()" style="display:none;">✕ Reset</button>
+        <div style="display:inline-flex; position:relative;">
+          <button type="button" class="btn btn-xs btn-primary" style="border-top-right-radius:0; border-bottom-right-radius:0;" onclick="copyWhatsAppList()" title="Copy to WhatsApp">
+            <span>Copy to</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.475 1.331 4.988L2 22l5.188-1.359a9.926 9.926 0 0 0 4.843 1.258h.004c5.515 0 9.968-4.453 9.968-9.969 0-2.663-1.037-5.166-2.92-7.049A9.903 9.903 0 0 0 12.031 2zm5.821 14.129c-.245.691-1.425 1.321-1.972 1.404-.504.076-1.142.108-1.842-.115-.425-.135-.97-.316-1.668-.618-2.936-1.268-4.853-4.225-5-4.421-.146-.196-1.194-1.588-1.194-3.029 0-1.441.755-2.15 1.023-2.443.268-.293.586-.366.781-.366.195 0 .391.002.562.01.18.009.422-.068.66.504.245.587.83 2.028.903 2.175.073.146.122.317.024.513-.098.195-.146.317-.293.488-.146.171-.308.382-.439.513-.146.146-.299.305-.128.598.171.293.759 1.252 1.63 2.028 1.12.999 2.064 1.309 2.357 1.455.293.146.464.122.635-.073.171-.195.732-.854.928-1.147.195-.293.391-.244.659-.146.268.098 1.709.806 2.002.952.293.146.488.22.561.342.073.122.073.708-.172 1.399z"/></svg>
+          </button>
+          <button type="button" class="btn btn-xs btn-primary" style="border-top-left-radius:0; border-bottom-left-radius:0; border-left:1px solid rgba(255,255,255,0.35); padding:5px 11px; font-size:16px; line-height:1;" onclick="toggleFieldPopover(event)" title="Select fields">▾</button>
+          <div class="field-popover" id="waFieldPopover" onclick="event.stopPropagation()">
+            <div class="field-popover-title">Include in WhatsApp List:</div>
+            <label class="field-opt"><input type="checkbox" value="name" checked onchange="saveWaFields()" /> Name</label>
+            <label class="field-opt"><input type="checkbox" value="position" checked onchange="saveWaFields()" /> Position</label>
+            <label class="field-opt"><input type="checkbox" value="cluster" checked onchange="saveWaFields()" /> Cluster</label>
+            <label class="field-opt"><input type="checkbox" value="entity" checked onchange="saveWaFields()" /> Entity</label>
+            <label class="field-opt"><input type="checkbox" value="phone" checked onchange="saveWaFields()" /> Mobile Number</label>
+            <label class="field-opt"><input type="checkbox" value="email" onchange="saveWaFields()" /> Email Address</label>
+            <label class="field-opt"><input type="checkbox" value="waLink" checked onchange="saveWaFields()" /> WhatsApp Link (wa.me)</label>
+            <label class="field-opt"><input type="checkbox" value="myNote" onchange="saveWaFields()" /> My Local Note</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="cardsGrid" class="cards-grid"></section>
+  </main>
+
+  <!-- Tools Drawer -->
+  <div id="drawerBackdrop" class="backdrop" onclick="toggleDrawer(false)"></div>
+  <aside id="toolsDrawer" class="drawer">
+    <div class="drawer-head">
+      <div class="drawer-title">Directory Tools</div>
+      <button type="button" class="btn btn-sm" onclick="toggleDrawer(false)">✕ Close</button>
+    </div>
+    <div class="drawer-body">
+      <div id="adminToolsSection" style="display:none; flex-direction:column; gap:9px;">
+        <div class="tool-card">
+          <div class="tool-head">
+            <div class="tool-name">👥 User Management</div>
+            <button type="button" class="btn btn-sm btn-primary" onclick="openUsersModal()">Manage</button>
+          </div>
+          <div class="tool-desc">Create, edit, or delete login users saved in the <strong>Users</strong> sheet tab.</div>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-head">
+            <div class="tool-name">☁️ Refresh from Sheet</div>
+            <button type="button" class="btn btn-sm btn-primary" onclick="loadMembersFromSheet(false)">↻ Sync</button>
+          </div>
+          <div class="tool-desc">Reload the latest directory data from Google Sheet.</div>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-head">
+            <div class="tool-name">⚠️ Missing Data / Audit</div>
+            <button type="button" class="btn btn-sm" onclick="toggleAuditMode()">Toggle</button>
+          </div>
+          <div class="tool-desc">Show members missing a valid mobile number or email address.</div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-name">📝 My Local Notes (<span id="notesCountBadge">0</span>)</div>
+          <button type="button" id="notesFilterBtn" class="btn btn-sm" onclick="toggleNotesOnlyFilter()">Show Noted</button>
+        </div>
+        <div class="tool-desc">Private notes saved on this device.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-name">💬 Custom WhatsApp Broadcast</div>
+          <button type="button" class="btn btn-sm btn-primary" onclick="openBroadcastModal()">Open</button>
+        </div>
+        <div class="tool-desc">Send personalized messages with <code>{name}</code>, <code>{position}</code>, <code>{cluster}</code>, <code>{entity}</code>.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-name">🎲 Random List Maker</div>
+          <button type="button" class="btn btn-sm" onclick="openRandomModal()">Pick</button>
+        </div>
+        <div class="tool-desc">Randomly draw members from the currently filtered list.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head"><div class="tool-name">📇 Export Contacts & CSV</div></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="downloadVCard()">Download vCard (.vcf)</button>
+          <button type="button" class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-name">📲 Install App (PWA)</div>
+          <button type="button" class="btn btn-sm" onclick="triggerPwaInstall()">Install</button>
+        </div>
+        <div class="tool-desc">Add to Home Screen for quick app-like access.</div>
+      </div>
+
+      <div style="margin-top:auto; padding-top:8px; display:flex; justify-content:space-between; align-items:center;">
+        <span id="loggedInUserLabel" style="font-size:11px; color:var(--text-muted); font-weight:600;"></span>
+        <button type="button" class="btn btn-xs" style="color:var(--danger);" onclick="handleLogout()">🚪 Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- User Management Modal -->
+  <div id="usersModal" class="modal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-head">
+        <div class="modal-title">Manage Users (Sheet: Users)</div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('usersModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>Full Name *</label><input type="text" id="uDisplayName" placeholder="e.g. AFSAL MAKKOOLPEEDIKA" /></div>
+          <div class="field"><label>Username *</label><input type="text" id="uName" placeholder="e.g. afsal" /></div>
+          <div class="field"><label>Password *</label><input type="text" id="uPass" placeholder="Set password" /></div>
+          <div class="field"><label>Role</label><select id="uRole"><option value="user">User (View Only)</option><option value="admin">Admin (Full Edit)</option></select></div>
+          <div class="field full"><label>Status</label><select id="uActive"><option value="true">Active</option><option value="false">Disabled</option></select></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveSheetUser()">+ Add / Update User in Sheet</button>
+        <div style="border-top:1px solid var(--border); padding-top:10px;">
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Existing Users</div>
+          <div id="usersListContainer" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Note Modal -->
+  <div id="noteModal" class="modal">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-head">
+        <div class="modal-title" id="noteModalTitle">Personal Note</div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('noteModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="noteMemberId" />
+        <div style="font-size:12px; color:var(--text-muted);" id="noteMemberSub"></div>
+        <div id="noteViewSection" style="display:none; flex-direction:column; gap:8px;">
+          <div id="noteRenderedBox" class="note-rendered-view"></div>
+          <div style="display:flex; justify-content:space-between; gap:6px;">
+            <button type="button" class="btn btn-xs" onclick="copySingleNote()">📋 Copy Note</button>
+            <button type="button" class="btn btn-xs btn-primary" onclick="switchNoteToEdit()">✏️ Edit Note</button>
+          </div>
+        </div>
+        <div id="noteEditSection" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="field"><label>Your Private Note</label><textarea id="noteTextarea" rows="5"></textarea></div>
+          <div class="format-hint">Formatting: <strong>*bold*</strong>, <em>_italic_</em>, <del>~strike~</del>, spaces & line breaks preserved.</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="clearNoteBtn" class="btn btn-sm" style="color:var(--danger); margin-right:auto; display:none;" onclick="clearLocalNote()">Remove</button>
+        <button type="button" class="btn btn-sm" onclick="closeModal('noteModal')">Close</button>
+        <button type="button" id="saveNoteBtn" class="btn btn-sm btn-primary" onclick="saveLocalNote()">Save Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Member Modal -->
+  <div id="memberModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title" id="memberModalTitle">Add Member</div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('memberModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editMemberId" />
+        <div class="form-grid">
+          <div class="field full"><label>Full Name *</label><input type="text" id="fName" required /></div>
+          <div class="field"><label>Entity *</label><select id="fEntity"></select></div>
+          <div class="field"><label>Cluster *</label><select id="fCluster"><option>Center</option><option>Finance Cluster</option><option>Kalalayam Cluster</option><option>Wisdom Cluster</option><option>Media Cluster</option><option>Students Cluster</option><option>Organizing Cluster</option></select></div>
+          <div class="field"><label>Position *</label><select id="fPosition"><option>Chairman</option><option>General Secretary</option><option>Executive Secretary</option><option>F.S</option><option>P.S</option><option>F.S,P.S</option><option>Executive (EB)</option><option>Additional Centrum</option></select></div>
+          <div class="field"><label>Status</label><select id="fStatus"><option>Pending</option><option>Received</option></select></div>
+          <div class="field"><label>Mobile Number</label><input type="tel" id="fPhone" /></div>
+          <div class="field"><label>WhatsApp Number</label><input type="tel" id="fWhatsapp" /></div>
+          <div class="field"><label>Email</label><input type="email" id="fEmail" /></div>
+          <div class="field"><label>DOB (YYYY-MM-DD)</label><input type="text" id="fDob" /></div>
+          <div class="field full"><label>Remarks</label><input type="text" id="fNotes" /></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="deleteMemberBtn" class="btn btn-sm" style="color:var(--danger); margin-right:auto; display:none;" onclick="deleteCurrentMember()">Delete</button>
+        <button type="button" class="btn btn-sm" onclick="closeModal('memberModal')">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" onclick="saveMember()">Save Member</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Broadcast Modal -->
+  <div id="broadcastModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">WhatsApp Broadcast Helper</div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('broadcastModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label>Template ({name}, {position}, {cluster}, {entity})</label><textarea id="broadcastTpl" rows="3">Assalamu Alaikum {name} ({position} - {cluster}, {entity}), </textarea></div>
+        <div id="broadcastList" style="display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Random List Modal -->
+  <div id="randomModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">Random List Maker</div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('randomModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:8px; align-items:flex-end;">
+          <div class="field" style="flex:1;"><label>Count</label><input type="number" id="randomCount" value="5" min="1" max="100" /></div>
+          <button type="button" class="btn btn-primary" onclick="generateRandomList()">Generate</button>
+        </div>
+        <div id="randomResult" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzrHTIF4BLtQke5PpVqKx05V5ejGIIsGZuYmwWVKfcropmuETT_kTdcvb_zVgy7wze9qg/exec";
+    const SHEET_TAB = "Members";
+    const SESSION_KEY = "uae_eb_dir_v9_session";
+    const WA_FIELDS_KEY = "uae_eb_dir_v9_wafields";
+    const LOCAL_NOTES_KEY = "uae_eb_dir_v4_local_notes";
+    const AUTO_LOGOUT_MS = 60 * 60 * 1000; // 1 hour idle auto-logout
+
+    // Zero hardcoded member data — loaded only after valid login token!
+    let members = [];
+    let filteredMembers = [];
+    let localNotes = {};
+    let currentUser = null;
+    let sessionToken = "";
+    let isUnlocked = false;
+    let auditOnly = false;
+    let notesOnly = false;
+    let deferredPrompt = null;
+    let idleTimer = null;
+
+    const selectedFilters = { entity: new Set(), cluster: new Set(), position: new Set() };
+
+    function initApp() {
+      try {
+        const savedNotes = JSON.parse(localStorage.getItem(LOCAL_NOTES_KEY));
+        if (savedNotes && typeof savedNotes === "object") localNotes = savedNotes;
+      } catch (e) {}
+
+      try {
+        const savedWa = JSON.parse(localStorage.getItem(WA_FIELDS_KEY));
+        if (Array.isArray(savedWa) && savedWa.length) {
+          document.querySelectorAll('#waFieldPopover input[type="checkbox"]').forEach(cb => {
+            cb.checked = savedWa.includes(cb.value);
+          });
+        }
+      } catch (e) {}
+
+      updateNotesBadge();
+      checkSessionOnLoad();
+      setupPWA();
+      setupAutoLogoutListeners();
+    }
+
+    function resetIdleTimer() {
+      if (!currentUser || !sessionToken) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        if (currentUser) {
+          handleLogout("Session expired after 1 hour of inactivity.");
+        }
+      }, AUTO_LOGOUT_MS);
+    }
+
+    function setupAutoLogoutListeners() {
+      ["click", "touchstart", "keydown", "scroll", "mousemove"].forEach(evt => {
+        document.addEventListener(evt, resetIdleTimer, { passive: true });
+      });
+    }
+
+    function checkSessionOnLoad() {
+      try {
+        const s = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+        if (s && s.token && s.user) {
+          sessionToken = s.token;
+          currentUser = s.user;
+          applyLoggedInSession(s.user);
+          loadMembersFromSheet(true);
+          return;
+        }
+      } catch (e) {}
+      document.getElementById("loginScreen").classList.remove("hidden");
+    }
+
+    function applyLoggedInSession(user) {
+      currentUser = user;
+      isUnlocked = (user.role === "admin");
+      document.getElementById("loginScreen").classList.add("hidden");
+      const who = user.name && user.name !== user.username ? `${user.name} (${user.username})` : user.username;
+      document.getElementById("loggedInUserLabel").textContent = `👤 ${who} • ${user.role}`;
+      updateLockUI();
+      resetIdleTimer();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("loginError");
+      const btn = document.getElementById("loginSubmitBtn");
+      const username = document.getElementById("loginUser").value.trim();
+      const password = document.getElementById("loginPass").value.trim();
+
+      errBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "login", username, password })
+        });
+        const json = await res.json();
+        if (json.status === "success" && json.token && json.user) {
+          sessionToken = json.token;
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: json.token, user: json.user }));
+          applyLoggedInSession(json.user);
+          await loadMembersFromSheet(false);
+          showToast(`Welcome, ${json.user.name || json.user.username}!`);
+        } else {
+          errBox.textContent = json.message || "Invalid username or password";
+          errBox.style.display = "block";
+        }
+      } catch (err) {
+        errBox.textContent = "Unable to connect to authentication server.";
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Unlock Directory";
+      }
+    }
+
+    async function handleLogout(customMsg) {
+      clearTimeout(idleTimer);
+      const oldToken = sessionToken;
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionToken = "";
+      currentUser = null;
+      isUnlocked = false;
+      members = [];
+      filteredMembers = [];
+      renderCards();
+      updateLockUI();
+      toggleDrawer(false);
+      document.getElementById("loginPass").value = "";
+      document.getElementById("headerCount").textContent = "Locked";
+      setSyncStatus("Offline", "");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      showToast(customMsg || "Logged out securely");
+
+      if (oldToken) {
+        try {
+          await fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "logout", token: oldToken }) });
+        } catch (e) {}
+      }
+    }
+
+    async function loadMembersFromSheet(isSilent) {
+      if (!sessionToken) return;
+      if (!isSilent) toggleDrawer(false);
+      setSyncStatus("Loading...", "syncing");
+      try {
+        const url = `${GAS_URL}?action=members&sheet=${encodeURIComponent(SHEET_TAB)}&token=${encodeURIComponent(sessionToken)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status === "unauthorized") {
+          handleLogout("Session expired. Please login again.");
+          return;
+        }
+        if (json.status === "success" && Array.isArray(json.data)) {
+          members = json.data.map(m => Object.assign({}, m, { entity: m.entity || m.zone || "" }));
+          populateEntitySelectInModal();
+          buildAllMultiSelects();
+          applyFilters();
+          setSyncStatus(`Live (${members.length})`, "live");
+          if (!isSilent) showToast(`Loaded ${members.length} members`);
+        } else {
+          setSyncStatus("Error", "");
+          if (!isSilent) showToast(json.message || "Failed to load data");
+        }
+      } catch (e) {
+        setSyncStatus("Offline", "");
+        if (!isSilent) showToast("Network error loading directory");
+      }
+    }
+
+    function updateLockUI() {
+      document.getElementById("addBtn").style.display = isUnlocked ? "inline-flex" : "none";
+      document.getElementById("adminToolsSection").style.display = isUnlocked ? "flex" : "none";
+    }
+
+    async function openUsersModal() { openModal("usersModal"); await loadUsersList(); }
+
+    async function loadUsersList() {
+      const box = document.getElementById("usersListContainer");
+      box.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">Loading users...</div>';
+      try {
+        const res = await fetch(`${GAS_URL}?action=users&token=${encodeURIComponent(sessionToken)}`);
+        const json = await res.json();
+        if (json.status === "unauthorized") return handleLogout("Session expired.");
+        if (json.status === "success" && Array.isArray(json.data)) {
+          box.innerHTML = json.data.map(u => `
+            <div class="user-row">
+              <div>
+                <strong>${escapeHtml(u.name || u.username)}</strong>
+                <span style="color:var(--text-muted);">(${escapeHtml(u.username)})</span>
+                <span class="badge">${escapeHtml(u.role)}</span>
+                ${!u.active ? '<span class="badge badge-warn">Disabled</span>' : ''}
+                ${u.lastLogin ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">Last login: ${escapeHtml(u.lastLogin)}</div>` : ''}
+              </div>
+              <div style="display:flex; gap:5px;">
+                <button type="button" class="btn btn-xs" onclick="fillUserForm('${escapeAttr(u.name || u.username)}','${escapeAttr(u.username)}','${escapeAttr(u.role)}',${u.active})">Edit</button>
+                <button type="button" class="btn btn-xs" style="color:var(--danger);" onclick="deleteSheetUser('${escapeAttr(u.username)}')">Delete</button>
+              </div>
+            </div>`).join("");
+        } else {
+          box.innerHTML = `<div style="font-size:12px; color:var(--danger);">${escapeHtml(json.message || "Error")}</div>`;
+        }
+      } catch (e) {
+        box.innerHTML = '<div style="font-size:12px; color:var(--danger);">Failed to fetch users.</div>';
+      }
+    }
+
+    function fillUserForm(dispName, u, r, a) {
+      document.getElementById("uDisplayName").value = dispName;
+      document.getElementById("uName").value = u;
+      document.getElementById("uPass").value = "";
+      document.getElementById("uRole").value = r;
+      document.getElementById("uActive").value = a ? "true" : "false";
+    }
+
+    async function saveSheetUser() {
+      const name = document.getElementById("uDisplayName").value.trim();
+      const username = document.getElementById("uName").value.trim();
+      const password = document.getElementById("uPass").value.trim();
+      const role = document.getElementById("uRole").value;
+      const active = document.getElementById("uActive").value === "true";
+      if (!username) return showToast("Enter a username");
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "upsertUser", token: sessionToken, name, username, password, role, active })
+        });
+        const json = await res.json();
+        if (json.status === "unauthorized") return handleLogout("Session expired.");
+        if (json.status === "success") {
+          showToast(`User ${json.mode}: ${username}`);
+          document.getElementById("uDisplayName").value = "";
+          document.getElementById("uName").value = "";
+          document.getElementById("uPass").value = "";
+          loadUsersList();
+        } else showToast(json.message || "Failed to save user");
+      } catch (e) { showToast("Network error saving user"); }
+    }
+
+    async function deleteSheetUser(username) {
+      if (currentUser && username.toLowerCase() === currentUser.username.toLowerCase()) return showToast("Cannot delete active user");
+      if (!confirm(`Delete user "${username}"?`)) return;
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "deleteUser", token: sessionToken, username })
+        });
+        const json = await res.json();
+        if (json.status === "unauthorized") return handleLogout("Session expired.");
+        if (json.status === "success") { showToast(`Deleted ${username}`); loadUsersList(); }
+        else showToast(json.message || "Delete failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function setSyncStatus(text, state) {
+      document.getElementById("syncStatusPill").className = "status-pill " + (state || "");
+      document.getElementById("syncStatusText").textContent = text;
+    }
+
+    function copyTextSafe(text, successMsg) {
+      if (!text) return showToast("Nothing to copy");
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopyText(text, successMsg));
+      } else fallbackCopyText(text, successMsg);
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand("copy"); showToast(successMsg); } catch (e) { prompt("Copy text:", text); }
+      document.body.removeChild(ta);
+    }
+
+    function formatWhatsAppRichText(raw) {
+      let html = escapeHtml(raw);
+      html = html.replace(/\*\*([^\*\n]+?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/\*([^\*\n]+?)\*/g, "<strong>$1</strong>");
+      html = html.replace(/(^|[\s(>])_([^_\n]+?)_(?=[\s).,!?:;<]|$)/g, "$1<em>$2</em>");
+      html = html.replace(/~([^~\n]+?)~/g, "<del>$1</del>");
+      html = html.replace(/`([^`\n]+?)`/g, "<code>$1</code>");
+      return html;
+    }
+
+    function updateNotesBadge() {
+      document.getElementById("notesCountBadge").textContent = Object.values(localNotes).filter(v => v && v.trim()).length;
+    }
+
+    function openNoteModal(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById("noteMemberId").value = m.id;
+      document.getElementById("noteModalTitle").textContent = m.name;
+      document.getElementById("noteMemberSub").textContent = `${m.position} • ${m.cluster} • ${m.entity}`;
+      const existing = localNotes[m.id] || "";
+      document.getElementById("noteTextarea").value = existing;
+      if (existing.trim()) {
+        document.getElementById("noteRenderedBox").innerHTML = formatWhatsAppRichText(existing);
+        document.getElementById("noteViewSection").style.display = "flex";
+        document.getElementById("noteEditSection").style.display = "none";
+        document.getElementById("clearNoteBtn").style.display = "inline-flex";
+        document.getElementById("saveNoteBtn").style.display = "none";
+      } else {
+        switchNoteToEdit();
+        document.getElementById("clearNoteBtn").style.display = "none";
+      }
+      openModal("noteModal");
+    }
+
+    function switchNoteToEdit() {
+      document.getElementById("noteViewSection").style.display = "none";
+      document.getElementById("noteEditSection").style.display = "flex";
+      document.getElementById("saveNoteBtn").style.display = "inline-flex";
+    }
+
+    function copySingleNote() { copyTextSafe(localNotes[document.getElementById("noteMemberId").value] || "", "Note copied!"); }
+
+    function saveLocalNote() {
+      const id = document.getElementById("noteMemberId").value;
+      const val = document.getElementById("noteTextarea").value;
+      if (val.trim()) localNotes[id] = val; else delete localNotes[id];
+      localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(localNotes));
+      updateNotesBadge(); applyFilters(); closeModal("noteModal");
+      showToast(val.trim() ? "Note saved!" : "Note removed");
+    }
+
+    function clearLocalNote() {
+      delete localNotes[document.getElementById("noteMemberId").value];
+      localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(localNotes));
+      updateNotesBadge(); applyFilters(); closeModal("noteModal"); showToast("Note removed");
+    }
+
+    function toggleNotesOnlyFilter() {
+      notesOnly = !notesOnly;
+      const btn = document.getElementById("notesFilterBtn");
+      btn.classList.toggle("btn-primary", notesOnly);
+      btn.textContent = notesOnly ? "Showing Noted" : "Show Noted";
+      toggleDrawer(false); applyFilters();
+    }
+
+    function normalizePhone(raw) {
+      if (!raw) return { valid: false, display: "No mobile", tel: "", wa: "" };
+      const first = String(raw).split("/")[0].trim();
+      const digits = first.replace(/\D/g, "");
+      if (digits.length < 8) return { valid: false, display: first, tel: "", wa: "" };
+      let e164 = digits;
+      if (digits.startsWith("00971") && digits.length === 14) e164 = digits.slice(2);
+      else if (digits.startsWith("05") && digits.length === 10) e164 = "971" + digits.slice(1);
+      else if (digits.startsWith("5") && digits.length === 9) e164 = "971" + digits;
+      else if (digits.length === 10 && /^[6-9]/.test(digits)) e164 = "91" + digits;
+      let display = "+" + e164;
+      if (e164.startsWith("971") && e164.length === 12) {
+        const l = e164.slice(3); display = `+971 ${l.slice(0,2)} ${l.slice(2,5)} ${l.slice(5)}`;
+      } else if (e164.startsWith("91") && e164.length === 12) {
+        display = `+91 ${e164.slice(2,7)} ${e164.slice(7)}`;
+      }
+      return { valid: true, display, tel: "tel:+" + e164, wa: "https://wa.me/" + e164 };
+    }
+
+    function buildAllMultiSelects() {
+      ["entity", "cluster", "position"].forEach(facet => {
+        const counts = {};
+        members.forEach(m => { const v = (m[facet] || "").trim(); if (v) counts[v] = (counts[v] || 0) + 1; });
+        const items = Object.keys(counts).sort();
+        document.getElementById("ms-list-" + facet).innerHTML = items.map(val => {
+          const checked = selectedFilters[facet].has(val) ? "checked" : "";
+          return `<label class="ms-item" data-val="${escapeHtml(val.toLowerCase())}"><span class="ms-item-left"><input type="checkbox" value="${escapeHtml(val)}" ${checked} onchange="onMsChange('${facet}', this)" /><span class="ms-item-text">${escapeHtml(val)}</span></span><span class="ms-item-count">${counts[val]}</span></label>`;
+        }).join("");
+        updateMsTriggerUI(facet);
+      });
+    }
+
+    function toggleMsDropdown(facet, e) {
+      e.stopPropagation();
+      const target = document.getElementById("ms-drop-" + facet);
+      const wasOpen = target.classList.contains("open");
+      closeAllPopovers();
+      if (!wasOpen) target.classList.add("open");
+    }
+    function closeAllPopovers() { document.querySelectorAll(".ms-dropdown, .field-popover").forEach(el => el.classList.remove("open")); }
+    document.addEventListener("click", closeAllPopovers);
+
+    function filterMsOptions(facet, q) {
+      const term = q.trim().toLowerCase();
+      document.querySelectorAll(`#ms-list-${facet} .ms-item`).forEach(i => i.style.display = i.dataset.val.includes(term) ? "flex" : "none");
+    }
+    function onMsChange(facet, cb) { if (cb.checked) selectedFilters[facet].add(cb.value); else selectedFilters[facet].delete(cb.value); updateMsTriggerUI(facet); applyFilters(); }
+    function selectAllMs(facet) { document.querySelectorAll(`#ms-list-${facet} input[type="checkbox"]`).forEach(cb => { cb.checked = true; selectedFilters[facet].add(cb.value); }); updateMsTriggerUI(facet); applyFilters(); }
+    function clearMs(facet) { selectedFilters[facet].clear(); document.querySelectorAll(`#ms-list-${facet} input[type="checkbox"]`).forEach(cb => cb.checked = false); updateMsTriggerUI(facet); applyFilters(); }
+
+    function updateMsTriggerUI(facet) {
+      const sel = selectedFilters[facet];
+      const trigger = document.querySelector(`#ms-${facet} .ms-trigger`);
+      const label = document.getElementById("ms-label-" + facet);
+      const badge = document.getElementById("ms-badge-" + facet);
+      const defaults = { entity: "Entity", cluster: "Cluster", position: "Position" };
+      if (sel.size === 0) { trigger.classList.remove("active"); label.textContent = defaults[facet]; badge.style.display = "none"; }
+      else { trigger.classList.add("active"); const a = Array.from(sel); label.textContent = a.length === 1 ? a[0] : `${a[0]} +${a.length - 1}`; badge.textContent = sel.size; badge.style.display = "inline-block"; }
+    }
+
+    function renderChips() {
+      const chips = [];
+      ["entity", "cluster", "position"].forEach(f => selectedFilters[f].forEach(v => chips.push(`<span class="chip">${escapeHtml(v)} <button type="button" onclick="removeChip('${f}','${escapeAttr(v)}')">&times;</button></span>`)));
+      if (notesOnly) chips.push(`<span class="chip">📝 Noted Only <button type="button" onclick="toggleNotesOnlyFilter()">&times;</button></span>`);
+      document.getElementById("activeChips").innerHTML = chips.join("");
+    }
+    function removeChip(f, v) { selectedFilters[f].delete(v); document.querySelectorAll(`#ms-list-${f} input`).forEach(cb => { if (cb.value === v) cb.checked = false; }); updateMsTriggerUI(f); applyFilters(); }
+
+    const searchInput = document.getElementById("searchInput");
+    searchInput.addEventListener("input", () => { document.getElementById("searchClear").classList.toggle("visible", searchInput.value.length > 0); applyFilters(); });
+    function clearSearch() { searchInput.value = ""; document.getElementById("searchClear").classList.remove("visible"); applyFilters(); }
+    function resetAllFilters() {
+      clearSearch(); ["entity", "cluster", "position"].forEach(f => clearMs(f));
+      if (auditOnly) toggleAuditMode(false);
+      if (notesOnly) { notesOnly = false; const b = document.getElementById("notesFilterBtn"); b.classList.remove("btn-primary"); b.textContent = "Show Noted"; }
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = searchInput.value.trim().toLowerCase();
+      const qDigits = q.replace(/\D/g, "");
+      const hasAny = q || selectedFilters.entity.size || selectedFilters.cluster.size || selectedFilters.position.size || auditOnly || notesOnly;
+      document.getElementById("resetBtn").style.display = hasAny ? "inline-flex" : "none";
+
+      filteredMembers = members.filter(m => {
+        if (selectedFilters.entity.size && !selectedFilters.entity.has(m.entity)) return false;
+        if (selectedFilters.cluster.size && !selectedFilters.cluster.has(m.cluster)) return false;
+        if (selectedFilters.position.size && !selectedFilters.position.has(m.position)) return false;
+        if (auditOnly && normalizePhone(m.phone).valid && m.email) return false;
+        if (notesOnly && !(localNotes[m.id] && localNotes[m.id].trim())) return false;
+        if (q) {
+          const hay = `${m.name} ${m.entity} ${m.cluster} ${m.position} ${m.email} ${m.notes} ${localNotes[m.id] || ""}`.toLowerCase();
+          const digits = String(m.phone || "").replace(/\D/g, "") + " " + String(m.whatsapp || "").replace(/\D/g, "");
+          if (!hay.includes(q) && !(qDigits.length >= 3 && digits.includes(qDigits))) return false;
+        }
+        return true;
+      });
+      renderChips(); renderCards();
+    }
+
+    function renderCards() {
+      document.getElementById("headerCount").textContent = currentUser ? `${filteredMembers.length} of ${members.length}` : "Locked";
+      document.getElementById("toolbarCount").innerHTML = `<strong>${filteredMembers.length}</strong> / <strong>${members.length}</strong>`;
+      const grid = document.getElementById("cardsGrid");
+      if (!filteredMembers.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${currentUser ? "No matching members found" : "Sign in to view directory"}</div>`;
+        return;
+      }
+      grid.innerHTML = filteredMembers.map(m => {
+        const callObj = normalizePhone(m.phone);
+        const waObj = normalizePhone(m.whatsapp || m.phone);
+        const initials = (m.name || "EB").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+        const editBtn = isUnlocked ? `<button type="button" class="btn btn-xs" onclick="openMemberModal('${escapeAttr(m.id)}')">✏️ Edit</button>` : "";
+        const hasNote = Boolean(localNotes[m.id] && localNotes[m.id].trim());
+        const statusBadge = m.status === "Received" ? `<span class="badge badge-ok">✓ Verified</span>` : "";
+        return `
+          <article class="card ${auditOnly && (!callObj.valid || !m.email) ? "audit-flag" : ""}">
+            <div>
+              <div class="card-top">
+                <div class="card-identity">
+                  <div class="avatar">${escapeHtml(initials)}</div>
+                  <div><div class="card-name">${escapeHtml(m.name)}</div><div class="card-role">${escapeHtml(m.position)}</div></div>
+                </div>
+                ${editBtn}
+              </div>
+              <div class="badges"><span class="badge">📍 ${escapeHtml(m.entity)}</span><span class="badge badge-cluster">${escapeHtml(m.cluster)}</span>${statusBadge}</div>
+            </div>
+            <div>
+              <div class="card-meta">
+                <div class="meta-line">📞 <strong>${escapeHtml(callObj.display)}</strong></div>
+                ${waObj.valid && waObj.display !== callObj.display ? `<div class="meta-line">💬 WA: ${escapeHtml(waObj.display)}</div>` : ""}
+                ${m.email ? `<div class="meta-line">✉️ ${escapeHtml(m.email)}</div>` : ""}
+                ${m.notes ? `<div class="meta-line">🏷️ ${escapeHtml(m.notes)}</div>` : ""}
+              </div>
+              <div class="card-actions">
+                <a href="${callObj.tel || "#"}" class="act-btn act-call ${!callObj.valid ? "act-disabled" : ""}">📞 Call</a>
+                <a href="${waObj.wa || "#"}" target="_blank" rel="noopener" class="act-btn act-wa ${!waObj.valid ? "act-disabled" : ""}">💬 WhatsApp</a>
+                <button type="button" class="act-btn act-note ${hasNote ? "has-note" : ""}" onclick="openNoteModal('${escapeAttr(m.id)}')">📝 Note${hasNote ? ' <span class="note-dot"></span>' : ""}</button>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function toggleFieldPopover(e) { e.stopPropagation(); const p = document.getElementById("waFieldPopover"); const o = p.classList.contains("open"); closeAllPopovers(); if (!o) p.classList.add("open"); }
+    function getSelectedWaFields() { const c = []; document.querySelectorAll('#waFieldPopover input:checked').forEach(cb => c.push(cb.value)); return c.length ? c : ["name", "position", "cluster", "entity", "phone"]; }
+    function saveWaFields() { localStorage.setItem(WA_FIELDS_KEY, JSON.stringify(getSelectedWaFields())); }
+
+    function copyWhatsAppList() {
+      if (!filteredMembers.length) return showToast("No members to copy");
+      const fields = getSelectedWaFields();
+      const titleParts = [];
+      if (selectedFilters.entity.size) titleParts.push(Array.from(selectedFilters.entity).join(", "));
+      if (selectedFilters.cluster.size) titleParts.push(Array.from(selectedFilters.cluster).join(", "));
+      if (selectedFilters.position.size) titleParts.push(Array.from(selectedFilters.position).join(", "));
+      const title = titleParts.length ? `*UAE Zone EB — ${titleParts.join(" | ")}*` : "*UAE Zone EB Directory (2027–2028)*";
+      const lines = filteredMembers.map((m, idx) => {
+        const p = normalizePhone(m.phone);
+        const w = normalizePhone(m.whatsapp || m.phone);
+        const parts = [];
+        if (fields.includes("name")) parts.push(`*${m.name}*`);
+        if (fields.includes("position") && m.position) parts.push(m.position);
+        if (fields.includes("cluster") && m.cluster) parts.push(m.cluster);
+        if (fields.includes("entity") && m.entity) parts.push(m.entity);
+        if (fields.includes("phone")) parts.push(p.valid ? p.display : "No Number");
+        if (fields.includes("email") && m.email) parts.push(m.email);
+        let entry = `${idx + 1}. ${parts.join(" — ")}`;
+        if (fields.includes("waLink") && w.valid) entry += "\n   " + w.wa;
+        if (fields.includes("myNote") && localNotes[m.id]) entry += "\n   _" + localNotes[m.id].trim() + "_";
+        return entry;
+      });
+      copyTextSafe(title + "\n\n" + lines.join("\n"), `Copied ${filteredMembers.length} members for WhatsApp!`);
+    }
+
+    function toggleDrawer(open) { document.getElementById("toolsDrawer").classList.toggle("open", open); document.getElementById("drawerBackdrop").classList.toggle("open", open); }
+    function openModal(id) { toggleDrawer(false); document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function toggleAuditMode(s) { auditOnly = typeof s === "boolean" ? s : !auditOnly; document.getElementById("auditBanner").classList.toggle("active", auditOnly); toggleDrawer(false); applyFilters(); }
+
+    function populateEntitySelectInModal() {
+      const entities = Array.from(new Set(members.map(m => m.entity))).filter(Boolean).sort();
+      document.getElementById("fEntity").innerHTML = entities.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join("");
+    }
+
+    function openMemberModal(id) {
+      populateEntitySelectInModal();
+      const delBtn = document.getElementById("deleteMemberBtn");
+      if (id) {
+        const m = members.find(x => x.id === id);
+        if (!m) return;
+        document.getElementById("memberModalTitle").textContent = `Edit Member (${m.id})`;
+        document.getElementById("editMemberId").value = m.id;
+        document.getElementById("fName").value = m.name;
+        document.getElementById("fEntity").value = m.entity;
+        document.getElementById("fCluster").value = m.cluster;
+        document.getElementById("fPosition").value = m.position;
+        document.getElementById("fStatus").value = m.status || "Pending";
+        document.getElementById("fPhone").value = m.phone;
+        document.getElementById("fWhatsapp").value = m.whatsapp || "";
+        document.getElementById("fEmail").value = m.email;
+        document.getElementById("fDob").value = m.dob;
+        document.getElementById("fNotes").value = m.notes;
+        delBtn.style.display = "inline-flex";
+      } else {
+        document.getElementById("memberModalTitle").textContent = "Add New Member";
+        document.getElementById("editMemberId").value = "";
+        ["fName", "fPhone", "fWhatsapp", "fEmail", "fDob", "fNotes"].forEach(k => document.getElementById(k).value = "");
+        delBtn.style.display = "none";
+      }
+      openModal("memberModal");
+    }
+
+    async function saveMember() {
+      const name = document.getElementById("fName").value.trim();
+      if (!name) return showToast("Name is required");
+      const existingId = document.getElementById("editMemberId").value;
+      const phone = document.getElementById("fPhone").value.trim();
+      const memberObj = {
+        id: existingId || ("M" + String(members.length + 1).padStart(3, "0")),
+        name,
+        entity: document.getElementById("fEntity").value,
+        cluster: document.getElementById("fCluster").value,
+        position: document.getElementById("fPosition").value,
+        status: document.getElementById("fStatus").value,
+        phone,
+        whatsapp: document.getElementById("fWhatsapp").value.trim() || phone,
+        email: document.getElementById("fEmail").value.trim().toLowerCase(),
+        dob: document.getElementById("fDob").value.trim(),
+        notes: document.getElementById("fNotes").value.trim()
+      };
+      try {
+        setSyncStatus("Saving...", "syncing");
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "upsert", token: sessionToken, sheet: SHEET_TAB, member: memberObj })
+        });
+        const json = await res.json();
+        if (json.status === "unauthorized") return handleLogout("Session expired.");
+        if (json.status === "success") {
+          closeModal("memberModal");
+          await loadMembersFromSheet(true);
+          showToast(existingId ? "Member updated" : "Member added");
+        } else showToast(json.message || "Save failed");
+      } catch (e) { setSyncStatus("Error", ""); showToast("Network error saving member"); }
+    }
+
+    async function deleteCurrentMember() {
+      const id = document.getElementById("editMemberId").value;
+      if (!id || !confirm("Delete this member record?")) return;
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete", token: sessionToken, sheet: SHEET_TAB, member: { id } })
+        });
+        const json = await res.json();
+        if (json.status === "unauthorized") return handleLogout("Session expired.");
+        if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true); showToast("Member deleted"); }
+        else showToast(json.message || "Delete failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    function openBroadcastModal() { openModal("broadcastModal"); renderBroadcastLinks(); }
+    document.getElementById("broadcastTpl").addEventListener("input", renderBroadcastLinks);
+    function renderBroadcastLinks() {
+      const tpl = document.getElementById("broadcastTpl").value;
+      const list = filteredMembers.filter(m => normalizePhone(m.whatsapp || m.phone).valid).slice(0, 60);
+      document.getElementById("broadcastList").innerHTML = list.length ? list.map(m => {
+        const p = normalizePhone(m.whatsapp || m.phone);
+        const msg = tpl.replace(/\{name\}/gi, m.name).replace(/\{position\}/gi, m.position).replace(/\{cluster\}/gi, m.cluster).replace(/\{entity\}/gi, m.entity);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:9px;"><div><div style="font-size:12.5px;font-weight:700;">${escapeHtml(m.name)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(m.entity)} • ${escapeHtml(m.cluster)}</div></div><a href="${p.wa}?text=${encodeURIComponent(msg)}" target="_blank" class="btn btn-xs" style="background:var(--whatsapp-soft);color:var(--whatsapp);border-color:#bbf7d0;">Send ↗</a></div>`;
+      }).join("") : '<div style="font-size:12px;color:var(--text-muted);">No valid numbers.</div>';
+    }
+
+    function openRandomModal() { openModal("randomModal"); generateRandomList(); }
+    function generateRandomList() {
+      const n = Math.max(1, parseInt(document.getElementById("randomCount").value || "5", 10));
+      const pool = [...filteredMembers].sort(() => Math.random() - 0.5).slice(0, n);
+      document.getElementById("randomResult").innerHTML = pool.map((m, i) => `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-size:12.5px;"><strong>${i + 1}. ${escapeHtml(m.name)}</strong> — ${escapeHtml(m.position)} (${escapeHtml(m.entity)})</div>`).join("");
+    }
+
+    function downloadVCard() {
+      const valid = filteredMembers.filter(m => normalizePhone(m.phone).valid);
+      if (!valid.length) return showToast("No valid contacts");
+      const vcf = valid.map(m => {
+        const p = normalizePhone(m.phone);
+        return ["BEGIN:VCARD", "VERSION:3.0", `FN:${m.name} (${m.entity})`, `ORG:UAE Zone EB - ${m.entity}`, `TITLE:${m.position} - ${m.cluster}`, `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`, m.email ? `EMAIL:${m.email}` : "", "END:VCARD"].filter(Boolean).join("\r\n");
+      }).join("\r\n");
+      triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
+    }
+
+    function exportCSV() {
+      const headers = ["id", "name", "cluster", "position", "entity", "phone", "whatsapp", "email", "dob", "status", "notes"];
+      const rows = [headers.join(",")].concat(filteredMembers.map(m => headers.map(h => `"${String(m[h] || "").replace(/"/g, '""')}"`).join(",")));
+      triggerDownload(rows.join("\r\n"), "UAE_Zone_EB_Export.csv", "text/csv");
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = filename; a.click();
+    }
+
+    function setupPWA() {
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+      window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
+      window.addEventListener("appinstalled", () => { deferredPrompt = null; showToast("App installed!"); });
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (outcome === "accepted") showToast("Installing app...");
+      } else {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        showToast(isIOS ? 'Tap Share (↑) → "Add to Home Screen"' : 'Open browser menu (⋮) → "Install app"');
+      }
+    }
+
+    function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function escapeAttr(s) { return String(s || "").replace(/'/g, "\\'"); }
+
+    initApp();
+  </script>
+</body>
+</html>
