@@ -49,7 +49,6 @@
       padding-bottom: 76px;
     }
 
-    /* Full-Screen Login Lock */
     #loginScreen {
       position: fixed; inset: 0; z-index: 200;
       background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
@@ -429,7 +428,7 @@
         <div class="tool-card">
           <div class="tool-head">
             <div class="tool-name">☁️ Refresh from Sheet</div>
-            <button type="button" class="btn btn-sm btn-primary" onclick="loadMembersFromSheet(false)">↻ Sync</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="loadMembersFromSheet(false, true)">↻ Sync</button>
           </div>
           <div class="tool-desc">Reload the latest directory data from Google Sheet.</div>
         </div>
@@ -618,12 +617,12 @@
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzrHTIF4BLtQke5PpVqKx05V5ejGIIsGZuYmwWVKfcropmuETT_kTdcvb_zVgy7wze9qg/exec";
     const SHEET_TAB = "Members";
-    const SESSION_KEY = "uae_eb_dir_v9_session";
-    const WA_FIELDS_KEY = "uae_eb_dir_v9_wafields";
+    const SESSION_KEY = "uae_eb_dir_v10_session";
+    const DATA_CACHE_KEY = "uae_eb_dir_v10_members_cache";
+    const WA_FIELDS_KEY = "uae_eb_dir_v10_wafields";
     const LOCAL_NOTES_KEY = "uae_eb_dir_v4_local_notes";
     const AUTO_LOGOUT_MS = 60 * 60 * 1000; // 1 hour idle auto-logout
 
-    // Zero hardcoded member data — loaded only after valid login token!
     let members = [];
     let filteredMembers = [];
     let localNotes = {};
@@ -675,6 +674,15 @@
       });
     }
 
+    function hydrateMembersData(rawList) {
+      members = (rawList || []).map(m => Object.assign({}, m, { entity: m.entity || m.zone || "" }));
+      try { sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify(members)); } catch (e) {}
+      populateEntitySelectInModal();
+      buildAllMultiSelects();
+      applyFilters();
+      setSyncStatus(`Live (${members.length})`, "live");
+    }
+
     function checkSessionOnLoad() {
       try {
         const s = JSON.parse(sessionStorage.getItem(SESSION_KEY));
@@ -682,7 +690,19 @@
           sessionToken = s.token;
           currentUser = s.user;
           applyLoggedInSession(s.user);
-          loadMembersFromSheet(true);
+
+          // Instant render from sessionStorage cache if available!
+          const cachedRaw = sessionStorage.getItem(DATA_CACHE_KEY);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              hydrateMembersData(parsed);
+              // Silently refresh in background
+              loadMembersFromSheet(true, false);
+              return;
+            }
+          }
+          loadMembersFromSheet(true, false);
           return;
         }
       } catch (e) {}
@@ -708,19 +728,24 @@
 
       errBox.style.display = "none";
       btn.disabled = true;
-      btn.textContent = "Verifying...";
+      btn.textContent = "Unlocking...";
 
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "login", username, password })
+          body: JSON.stringify({ action: "login", username, password, sheet: SHEET_TAB })
         });
         const json = await res.json();
         if (json.status === "success" && json.token && json.user) {
           sessionToken = json.token;
           sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: json.token, user: json.user }));
           applyLoggedInSession(json.user);
-          await loadMembersFromSheet(false);
+
+          if (Array.isArray(json.data)) {
+            hydrateMembersData(json.data);
+          } else {
+            await loadMembersFromSheet(false, false);
+          }
           showToast(`Welcome, ${json.user.name || json.user.username}!`);
         } else {
           errBox.textContent = json.message || "Invalid username or password";
@@ -739,6 +764,7 @@
       clearTimeout(idleTimer);
       const oldToken = sessionToken;
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(DATA_CACHE_KEY);
       sessionToken = "";
       currentUser = null;
       isUnlocked = false;
@@ -760,12 +786,13 @@
       }
     }
 
-    async function loadMembersFromSheet(isSilent) {
+    async function loadMembersFromSheet(isSilent, forceRefresh) {
       if (!sessionToken) return;
       if (!isSilent) toggleDrawer(false);
-      setSyncStatus("Loading...", "syncing");
+      setSyncStatus("Syncing...", "syncing");
       try {
-        const url = `${GAS_URL}?action=members&sheet=${encodeURIComponent(SHEET_TAB)}&token=${encodeURIComponent(sessionToken)}`;
+        const refParam = forceRefresh ? "&refresh=1" : "";
+        const url = `${GAS_URL}?action=members&sheet=${encodeURIComponent(SHEET_TAB)}&token=${encodeURIComponent(sessionToken)}${refParam}`;
         const res = await fetch(url);
         const json = await res.json();
         if (json.status === "unauthorized") {
@@ -773,12 +800,8 @@
           return;
         }
         if (json.status === "success" && Array.isArray(json.data)) {
-          members = json.data.map(m => Object.assign({}, m, { entity: m.entity || m.zone || "" }));
-          populateEntitySelectInModal();
-          buildAllMultiSelects();
-          applyFilters();
-          setSyncStatus(`Live (${members.length})`, "live");
-          if (!isSilent) showToast(`Loaded ${members.length} members`);
+          hydrateMembersData(json.data);
+          if (!isSilent) showToast(`Synced ${members.length} members`);
         } else {
           setSyncStatus("Error", "");
           if (!isSilent) showToast(json.message || "Failed to load data");
@@ -1218,7 +1241,7 @@
         if (json.status === "unauthorized") return handleLogout("Session expired.");
         if (json.status === "success") {
           closeModal("memberModal");
-          await loadMembersFromSheet(true);
+          await loadMembersFromSheet(true, true);
           showToast(existingId ? "Member updated" : "Member added");
         } else showToast(json.message || "Save failed");
       } catch (e) { setSyncStatus("Error", ""); showToast("Network error saving member"); }
@@ -1234,7 +1257,7 @@
         });
         const json = await res.json();
         if (json.status === "unauthorized") return handleLogout("Session expired.");
-        if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true); showToast("Member deleted"); }
+        if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true, true); showToast("Member deleted"); }
         else showToast(json.message || "Delete failed");
       } catch (e) { showToast("Network error"); }
     }
