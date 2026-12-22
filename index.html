@@ -316,7 +316,11 @@
         <button type="button" id="searchClear" class="search-clear" onclick="clearSearch()">✕</button>
       </div>
 
-      <div class="multi-grid">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-size:11px; font-weight:700; color:var(--text-muted);">Entity & Cluster Filters</span>
+        <button type="button" id="filterCollapseBtn" class="btn btn-xs" onclick="toggleFilterGridCollapse()">▴ Hide</button>
+      </div>
+      <div class="multi-grid" id="multiFilterGrid">
         <div class="ms-wrapper" id="ms-entity">
           <button type="button" class="ms-trigger" onclick="toggleMsDropdown('entity', event)">
             <span class="ms-trigger-label" id="ms-label-entity">Entity</span>
@@ -396,7 +400,7 @@
             <label class="field-opt"><input type="checkbox" value="position" checked onchange="saveWaFields()" /> Position</label>
             <label class="field-opt"><input type="checkbox" value="cluster" checked onchange="saveWaFields()" /> Cluster</label>
             <label class="field-opt"><input type="checkbox" value="entity" checked onchange="saveWaFields()" /> Entity</label>
-            <label class="field-opt"><input type="checkbox" value="phone" checked onchange="saveWaFields()" /> Mobile Number</label>
+            <label class="field-opt"><input type="checkbox" value="phone" checked disabled /> Mobile Number (Always)</label>
             <label class="field-opt"><input type="checkbox" value="email" onchange="saveWaFields()" /> Email Address</label>
             <label class="field-opt"><input type="checkbox" value="waLink" checked onchange="saveWaFields()" /> WhatsApp Link (wa.me)</label>
             <label class="field-opt"><input type="checkbox" value="myNote" onchange="saveWaFields()" /> My Local Note</label>
@@ -710,7 +714,7 @@
       try {
         const savedWa = JSON.parse(localStorage.getItem(WA_FIELDS_KEY));
         if (Array.isArray(savedWa) && savedWa.length) {
-          document.querySelectorAll('#waFieldPopover input[type="checkbox"]').forEach(cb => {
+          document.querySelectorAll('#waFieldPopover input[type="checkbox"]:not(:disabled)').forEach(cb => {
             cb.checked = savedWa.includes(cb.value);
           });
         }
@@ -1152,6 +1156,19 @@
       });
     }
 
+    let filtersCollapsed = false;
+    function toggleFilterGridCollapse() {
+      filtersCollapsed = !filtersCollapsed;
+      const grid = document.getElementById("multiFilterGrid");
+      const btn = document.getElementById("filterCollapseBtn");
+      if (grid) grid.style.display = filtersCollapsed ? "none" : "grid";
+      if (btn) {
+        btn.textContent = filtersCollapsed ? "▾ Show" : "▴ Hide";
+        btn.classList.toggle("btn-primary", filtersCollapsed);
+      }
+      closeAllPopovers();
+    }
+
     function toggleMsDropdown(facet, e) {
       e.stopPropagation();
       const target = document.getElementById("ms-drop-" + facet);
@@ -1265,7 +1282,7 @@
     }
 
     function toggleFieldPopover(e) { e.stopPropagation(); const p = document.getElementById("waFieldPopover"); const o = p.classList.contains("open"); closeAllPopovers(); if (!o) p.classList.add("open"); }
-    function getSelectedWaFields() { const c = []; document.querySelectorAll('#waFieldPopover input:checked').forEach(cb => c.push(cb.value)); return c.length ? c : ["name", "position", "cluster", "entity", "phone"]; }
+    function getSelectedWaFields() { const c = ["phone"]; document.querySelectorAll('#waFieldPopover input:checked').forEach(cb => { if (!c.includes(cb.value)) c.push(cb.value); }); return c; }
     function saveWaFields() { localStorage.setItem(WA_FIELDS_KEY, JSON.stringify(getSelectedWaFields())); }
 
     function copyWhatsAppList() {
@@ -1284,7 +1301,7 @@
         if (fields.includes("position") && m.position) parts.push(m.position);
         if (fields.includes("cluster") && m.cluster) parts.push(m.cluster);
         if (fields.includes("entity") && m.entity) parts.push(m.entity);
-        if (fields.includes("phone")) parts.push(p.valid ? p.display : "No Number");
+        parts.push(p.valid ? p.display : (w.valid ? w.display : "No Number"));
         if (fields.includes("email") && m.email) parts.push(m.email);
         let entry = `${idx + 1}. ${parts.join(" — ")}`;
         if (fields.includes("waLink") && w.valid) entry += "\n   " + w.wa;
