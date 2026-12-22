@@ -49,6 +49,7 @@
       padding-bottom: 76px;
     }
 
+    /* Full-Screen Login Lock */
     #loginScreen {
       position: fixed; inset: 0; z-index: 200;
       background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
@@ -258,6 +259,46 @@
     .field input, .field select, .field textarea { font-family: inherit; font-size: 13px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); outline: none; }
     .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
 
+
+    .modal-box.fullscreen {
+      width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh;
+      border-radius: 0; border: none;
+    }
+    .modal.fullscreen-modal { padding: 0; }
+    .accordion {
+      border: 1px solid var(--border); border-radius: 11px;
+      background: var(--bg); overflow: hidden;
+    }
+    .accordion-head {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; background: var(--surface); border: none; cursor: pointer;
+      font-family: inherit; font-size: 12.5px; font-weight: 700; color: var(--text); text-align: left;
+    }
+    .accordion-head:hover { background: var(--surface-alt); }
+    .accordion-icon { font-size: 12px; color: var(--primary); transition: transform 0.2s ease; flex-shrink: 0; }
+    .accordion.open .accordion-icon { transform: rotate(180deg); }
+    .accordion-body { display: none; padding: 10px 12px; border-top: 1px solid var(--border); }
+    .accordion.open .accordion-body { display: flex; flex-direction: column; gap: 8px; }
+    .seg-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface-alt); padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .seg-btn {
+      padding: 7px 10px; border: none; border-radius: 7px; background: transparent;
+      font-family: inherit; font-size: 12px; font-weight: 700; color: var(--text-muted); cursor: pointer;
+    }
+    .seg-btn.active { background: var(--primary); color: #fff; box-shadow: var(--shadow-sm); }
+    .rnd-list-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .rnd-list-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 6px; border-bottom: 1px dashed var(--border);
+    }
+    .rnd-list-title { font-size: 13px; font-weight: 800; color: var(--primary); }
+    .rnd-member-row { font-size: 12.5px; color: var(--text); padding: 2px 0; line-height: 1.35; }
+
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #fff; padding: 9px 15px; border-radius: 999px; font-size: 12px; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 100; opacity: 0; pointer-events: none; transition: all 0.2s; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .empty-state { text-align: center; padding: 40px 16px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-muted); }
@@ -432,7 +473,7 @@
         <div class="tool-card">
           <div class="tool-head">
             <div class="tool-name">☁️ Refresh from Sheet</div>
-            <button type="button" class="btn btn-sm btn-primary" onclick="loadMembersFromSheet(false, true)">↻ Sync</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="loadMembersFromSheet(false)">↻ Sync</button>
           </div>
           <div class="tool-desc">Reload the latest directory data from Google Sheet.</div>
         </div>
@@ -453,7 +494,6 @@
         </div>
         <div class="tool-desc">Toggle whether email addresses are shown on member cards.</div>
       </div>
-
       <div class="tool-card">
         <div class="tool-head">
           <div class="tool-name">🔑 Change Password</div>
@@ -461,7 +501,6 @@
         </div>
         <div class="tool-desc">Change your account login password securely.</div>
       </div>
-
       <div class="tool-card">
         <div class="tool-head">
           <div class="tool-name">📝 My Local Notes (<span id="notesCountBadge">0</span>)</div>
@@ -483,7 +522,7 @@
           <div class="tool-name">🎲 Random List Maker</div>
           <button type="button" class="btn btn-sm" onclick="openRandomModal()">Pick</button>
         </div>
-        <div class="tool-desc">Randomly draw members from selected Entities & Clusters.</div>
+        <div class="tool-desc">Randomly draw members from the currently filtered list.</div>
       </div>
 
       <div class="tool-card">
@@ -511,23 +550,32 @@
 
   <!-- User Management Modal -->
   <div id="usersModal" class="modal">
-    <div class="modal-box" style="max-width:480px;">
+    <div class="modal-box" style="max-width:500px;">
       <div class="modal-head">
-        <div class="modal-title">Manage Users (Sheet: Users)</div>
+        <div class="modal-title">👥 Manage Users (Sheet: Users)</div>
         <button type="button" class="btn btn-sm" onclick="closeModal('usersModal')">✕</button>
       </div>
       <div class="modal-body">
-        <div class="form-grid">
-          <div class="field"><label>Full Name *</label><input type="text" id="uDisplayName" placeholder="e.g. AFSAL MAKKOOLPEEDIKA" /></div>
-          <div class="field"><label>Username *</label><input type="text" id="uName" placeholder="e.g. afsal" /></div>
-          <div class="field"><label>Password *</label><input type="text" id="uPass" placeholder="Set password" /></div>
-          <div class="field"><label>Role</label><select id="uRole"><option value="user">User (View Only)</option><option value="admin">Admin (Full Edit)</option></select></div>
-          <div class="field full"><label>Status</label><select id="uActive"><option value="true">Active</option><option value="false">Disabled</option></select></div>
+        <div>
+          <div style="font-size:12.5px; font-weight:800; color:var(--text); margin-bottom:8px;">Existing Users</div>
+          <div id="usersListContainer" style="display:flex; flex-direction:column; gap:6px; max-height:46vh; overflow-y:auto;"></div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" onclick="saveSheetUser()">+ Add / Update User in Sheet</button>
-        <div style="border-top:1px solid var(--border); padding-top:10px;">
-          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Existing Users</div>
-          <div id="usersListContainer" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;"></div>
+
+        <div class="accordion" id="addUserAccordion">
+          <button type="button" class="accordion-head" onclick="toggleAccordion('addUserAccordion')">
+            <span>➕ Add / Update User</span>
+            <span class="accordion-icon">▾</span>
+          </button>
+          <div class="accordion-body">
+            <div class="form-grid">
+              <div class="field"><label>Full Name *</label><input type="text" id="uDisplayName" placeholder="e.g. AFSAL MAKKOOLPEEDIKA" /></div>
+              <div class="field"><label>Username *</label><input type="text" id="uName" placeholder="e.g. afsal" /></div>
+              <div class="field"><label>Password *</label><input type="text" id="uPass" placeholder="Set password" /></div>
+              <div class="field"><label>Role</label><select id="uRole"><option value="user">User (View Only)</option><option value="admin">Admin (Full Edit)</option></select></div>
+              <div class="field full"><label>Status</label><select id="uActive"><option value="true">Active</option><option value="false">Disabled</option></select></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveSheetUser()">Save User in Sheet</button>
+          </div>
         </div>
       </div>
     </div>
@@ -574,15 +622,15 @@
         <input type="hidden" id="editMemberId" />
         <div class="form-grid">
           <div class="field full"><label>Full Name *</label><input type="text" id="fName" required /></div>
-          <div class="field"><label>Entity *</label><select id="fEntity"></select></div>
-          <div class="field"><label>Cluster *</label><select id="fCluster"><option>Center</option><option>Finance Cluster</option><option>Kalalayam Cluster</option><option>Wisdom Cluster</option><option>Media Cluster</option><option>Students Cluster</option><option>Organizing Cluster</option></select></div>
-          <div class="field"><label>Position *</label><select id="fPosition"><option>Chairman</option><option>General Secretary</option><option>Executive Secretary</option><option>F.S</option><option>P.S</option><option>F.S,P.S</option><option>Executive (EB)</option><option>Additional Centrum</option></select></div>
-          <div class="field"><label>Status</label><select id="fStatus"><option>Pending</option><option>Received</option></select></div>
-          <div class="field"><label>Mobile Number</label><input type="tel" id="fPhone" /></div>
-          <div class="field"><label>WhatsApp Number</label><input type="tel" id="fWhatsapp" /></div>
-          <div class="field"><label>Email</label><input type="email" id="fEmail" /></div>
-          <div class="field"><label>DOB (YYYY-MM-DD)</label><input type="text" id="fDob" /></div>
-          <div class="field full"><label>Remarks</label><input type="text" id="fNotes" /></div>
+          <div class="field"><label>Mobile Number *</label><input type="tel" id="fPhone" required placeholder="Required" /></div>
+          <div class="field"><label>WhatsApp Number (Optional)</label><input type="tel" id="fWhatsapp" placeholder="Optional" /></div>
+          <div class="field"><label>Entity (Optional)</label><select id="fEntity"></select></div>
+          <div class="field"><label>Cluster (Optional)</label><select id="fCluster"><option value="">— Optional —</option><option>Center</option><option>Finance Cluster</option><option>Kalalayam Cluster</option><option>Wisdom Cluster</option><option>Media Cluster</option><option>Students Cluster</option><option>Organizing Cluster</option></select></div>
+          <div class="field"><label>Position (Optional)</label><select id="fPosition"><option value="">— Optional —</option><option>Chairman</option><option>General Secretary</option><option>Executive Secretary</option><option>F.S</option><option>P.S</option><option>F.S,P.S</option><option>Executive (EB)</option><option>Additional Centrum</option></select></div>
+          <div class="field"><label>Status (Optional)</label><select id="fStatus"><option value="">— Optional —</option><option>Pending</option><option>Received</option></select></div>
+          <div class="field"><label>Email (Optional)</label><input type="email" id="fEmail" placeholder="Optional" /></div>
+          <div class="field"><label>DOB (YYYY-MM-DD, Optional)</label><input type="text" id="fDob" placeholder="Optional" /></div>
+          <div class="field full"><label>Remarks (Optional)</label><input type="text" id="fNotes" placeholder="Optional" /></div>
         </div>
       </div>
       <div class="modal-foot">
@@ -607,46 +655,94 @@
     </div>
   </div>
 
-  <!-- Random List Modal -->
-  <div id="randomModal" class="modal">
-    <div class="modal-box" style="max-width:480px;">
+  <!-- Random List Modal (Full Screen) -->
+  <div id="randomModal" class="modal fullscreen-modal">
+    <div class="modal-box fullscreen">
       <div class="modal-head">
         <div class="modal-title">🎲 Random List Maker</div>
-        <button type="button" class="btn btn-sm" onclick="closeModal('randomModal')">✕</button>
+        <button type="button" class="btn btn-sm" onclick="closeModal('randomModal')">✕ Close</button>
       </div>
-      <div class="modal-body">
-        <div class="field">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label>Select Entity (Multiple)</label>
-            <span style="font-size:11px;">
-              <button type="button" class="ms-link" onclick="setRandomChecks('entity', true)">All</button> /
-              <button type="button" class="ms-link" onclick="setRandomChecks('entity', false)">Clear</button>
-            </span>
+      <div class="modal-body" style="flex:1; max-width:900px; width:100%; margin:0 auto;">
+        <!-- 1. Entity & Cluster Multi-Select (Expandable) -->
+        <div class="accordion open" id="rndFilterAcc">
+          <button type="button" class="accordion-head" onclick="toggleAccordion('rndFilterAcc')">
+            <span>1. Select Entity & Cluster <span id="rndPoolSummary" style="color:var(--primary); font-weight:800;"></span></span>
+            <span class="accordion-icon">▾</span>
+          </button>
+          <div class="accordion-body">
+            <div class="field">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label>Entity (Multi-select)</label>
+                <span style="font-size:11px;">
+                  <button type="button" class="ms-link" onclick="setRandomChecks('entity', true)">All</button> /
+                  <button type="button" class="ms-link" onclick="setRandomChecks('entity', false)">Clear</button>
+                </span>
+              </div>
+              <div id="rndEntityBox" style="display:flex; flex-wrap:wrap; gap:6px; max-height:120px; overflow-y:auto; padding:6px; border:1px solid var(--border); border-radius:9px; background:var(--surface);"></div>
+            </div>
+            <div class="field">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label>Cluster (Multi-select)</label>
+                <span style="font-size:11px;">
+                  <button type="button" class="ms-link" onclick="setRandomChecks('cluster', true)">All</button> /
+                  <button type="button" class="ms-link" onclick="setRandomChecks('cluster', false)">Clear</button>
+                </span>
+              </div>
+              <div id="rndClusterBox" style="display:flex; flex-wrap:wrap; gap:6px; max-height:120px; overflow-y:auto; padding:6px; border:1px solid var(--border); border-radius:9px; background:var(--surface);"></div>
+            </div>
           </div>
-          <div id="rndEntityBox" style="display:flex; flex-wrap:wrap; gap:6px; max-height:110px; overflow-y:auto; padding:6px; border:1px solid var(--border); border-radius:9px; background:var(--bg);"></div>
         </div>
 
-        <div class="field">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label>Select Cluster (Multiple)</label>
-            <span style="font-size:11px;">
-              <button type="button" class="ms-link" onclick="setRandomChecks('cluster', true)">All</button> /
-              <button type="button" class="ms-link" onclick="setRandomChecks('cluster', false)">Clear</button>
-            </span>
+        <!-- 2. Divide By Options (Expandable) -->
+        <div class="accordion open" id="rndDivideAcc">
+          <button type="button" class="accordion-head" onclick="toggleAccordion('rndDivideAcc')">
+            <span>2. Divide By (Members per List / No. of Lists)</span>
+            <span class="accordion-icon">▾</span>
+          </button>
+          <div class="accordion-body">
+            <div class="seg-toggle">
+              <button type="button" id="rndModePerList" class="seg-btn active" onclick="setRandomMode('perList')">Members per List</button>
+              <button type="button" id="rndModeNumLists" class="seg-btn" onclick="setRandomMode('numLists')">No. of Lists</button>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label id="rndCountLabel">Members per List</label>
+                <input type="number" id="randomCount" value="5" min="1" max="500" />
+              </div>
+              <div class="field">
+                <label>List Prefix Name</label>
+                <input type="text" id="randomPrefix" value="List" placeholder="e.g. List, Group, Team" />
+              </div>
+            </div>
           </div>
-          <div id="rndClusterBox" style="display:flex; flex-wrap:wrap; gap:6px; max-height:110px; overflow-y:auto; padding:6px; border:1px solid var(--border); border-radius:9px; background:var(--bg);"></div>
         </div>
 
-        <div style="display:flex; gap:8px; align-items:flex-end;">
-          <div class="field" style="flex:1;">
-            <label>Count</label>
-            <input type="number" id="randomCount" value="5" min="1" max="200" />
+        <!-- 3. Fields to Include (Expandable) -->
+        <div class="accordion" id="rndFieldsAcc">
+          <button type="button" class="accordion-head" onclick="toggleAccordion('rndFieldsAcc')">
+            <span>3. Fields to Include in List (Default: Name, Mobile)</span>
+            <span class="accordion-icon">▾</span>
+          </button>
+          <div class="accordion-body">
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <label class="field-opt"><input type="checkbox" name="rndField" value="name" checked /> Name</label>
+              <label class="field-opt"><input type="checkbox" name="rndField" value="phone" checked /> Mobile</label>
+              <label class="field-opt"><input type="checkbox" name="rndField" value="whatsapp" /> WhatsApp</label>
+              <label class="field-opt"><input type="checkbox" name="rndField" value="entity" /> Entity</label>
+              <label class="field-opt"><input type="checkbox" name="rndField" value="position" /> Position</label>
+              <label class="field-opt"><input type="checkbox" name="rndField" value="email" /> Email</label>
+            </div>
           </div>
-          <button type="button" class="btn btn-primary" onclick="generateRandomList()">Generate</button>
-          <button type="button" class="btn" onclick="copyRandomResult()">📋 Copy</button>
         </div>
 
-        <div id="randomResult" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;"></div>
+        <button type="button" class="btn btn-primary" style="padding:10px; font-size:13.5px;" onclick="generateRandomList()">🔀 Shuffle & Divide</button>
+
+        <div id="rndResultHeader" style="display:none; align-items:center; justify-content:space-between; gap:8px; padding-top:4px;">
+          <strong id="rndResultTitle" style="font-size:13.5px;">Generated Lists</strong>
+          <button type="button" class="btn btn-sm btn-primary" style="background:var(--whatsapp); border-color:var(--whatsapp);" onclick="copyAllRandomLists()">📋 Copy All</button>
+        </div>
+
+        <div id="randomResult" style="display:flex; flex-direction:column; gap:10px;"></div>
       </div>
     </div>
   </div>
@@ -685,12 +781,12 @@
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzrHTIF4BLtQke5PpVqKx05V5ejGIIsGZuYmwWVKfcropmuETT_kTdcvb_zVgy7wze9qg/exec";
     const SHEET_TAB = "Members";
-    const SESSION_KEY = "uae_eb_dir_v10_session";
-    const DATA_CACHE_KEY = "uae_eb_dir_v10_members_cache";
-    const WA_FIELDS_KEY = "uae_eb_dir_v10_wafields";
+    const SESSION_KEY = "uae_eb_dir_v9_session";
+    const WA_FIELDS_KEY = "uae_eb_dir_v9_wafields";
     const LOCAL_NOTES_KEY = "uae_eb_dir_v4_local_notes";
     const AUTO_LOGOUT_MS = 60 * 60 * 1000; // 1 hour idle auto-logout
 
+    // Zero hardcoded member data — loaded only after valid login token!
     let members = [];
     let filteredMembers = [];
     let localNotes = {};
@@ -714,7 +810,7 @@
       try {
         const savedWa = JSON.parse(localStorage.getItem(WA_FIELDS_KEY));
         if (Array.isArray(savedWa) && savedWa.length) {
-          document.querySelectorAll('#waFieldPopover input[type="checkbox"]:not(:disabled)').forEach(cb => {
+          document.querySelectorAll('#waFieldPopover input[type="checkbox"]').forEach(cb => {
             cb.checked = savedWa.includes(cb.value);
           });
         }
@@ -742,15 +838,6 @@
       });
     }
 
-    function hydrateMembersData(rawList) {
-      members = (rawList || []).map(m => Object.assign({}, m, { entity: m.entity || m.zone || "" }));
-      try { sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify(members)); } catch (e) {}
-      populateEntitySelectInModal();
-      buildAllMultiSelects();
-      applyFilters();
-      setSyncStatus(`Live (${members.length})`, "live");
-    }
-
     function checkSessionOnLoad() {
       try {
         const s = JSON.parse(sessionStorage.getItem(SESSION_KEY));
@@ -758,17 +845,7 @@
           sessionToken = s.token;
           currentUser = s.user;
           applyLoggedInSession(s.user);
-
-          const cachedRaw = sessionStorage.getItem(DATA_CACHE_KEY);
-          if (cachedRaw) {
-            const parsed = JSON.parse(cachedRaw);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              hydrateMembersData(parsed);
-              loadMembersFromSheet(true, false);
-              return;
-            }
-          }
-          loadMembersFromSheet(true, false);
+          loadMembersFromSheet(true);
           return;
         }
       } catch (e) {}
@@ -794,24 +871,19 @@
 
       errBox.style.display = "none";
       btn.disabled = true;
-      btn.textContent = "Unlocking...";
+      btn.textContent = "Verifying...";
 
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "login", username, password, sheet: SHEET_TAB })
+          body: JSON.stringify({ action: "login", username, password })
         });
         const json = await res.json();
         if (json.status === "success" && json.token && json.user) {
           sessionToken = json.token;
           sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: json.token, user: json.user }));
           applyLoggedInSession(json.user);
-
-          if (Array.isArray(json.data)) {
-            hydrateMembersData(json.data);
-          } else {
-            await loadMembersFromSheet(false, false);
-          }
+          await loadMembersFromSheet(false);
           showToast(`Welcome, ${json.user.name || json.user.username}!`);
         } else {
           errBox.textContent = json.message || "Invalid username or password";
@@ -887,7 +959,6 @@
       clearTimeout(idleTimer);
       const oldToken = sessionToken;
       sessionStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem(DATA_CACHE_KEY);
       sessionToken = "";
       currentUser = null;
       isUnlocked = false;
@@ -909,13 +980,12 @@
       }
     }
 
-    async function loadMembersFromSheet(isSilent, forceRefresh) {
+    async function loadMembersFromSheet(isSilent) {
       if (!sessionToken) return;
       if (!isSilent) toggleDrawer(false);
-      setSyncStatus("Syncing...", "syncing");
+      setSyncStatus("Loading...", "syncing");
       try {
-        const refParam = forceRefresh ? "&refresh=1" : "";
-        const url = `${GAS_URL}?action=members&sheet=${encodeURIComponent(SHEET_TAB)}&token=${encodeURIComponent(sessionToken)}${refParam}`;
+        const url = `${GAS_URL}?action=members&sheet=${encodeURIComponent(SHEET_TAB)}&token=${encodeURIComponent(sessionToken)}`;
         const res = await fetch(url);
         const json = await res.json();
         if (json.status === "unauthorized") {
@@ -923,8 +993,12 @@
           return;
         }
         if (json.status === "success" && Array.isArray(json.data)) {
-          hydrateMembersData(json.data);
-          if (!isSilent) showToast(`Synced ${members.length} members`);
+          members = json.data.map(m => Object.assign({}, m, { entity: m.entity || m.zone || "" }));
+          populateEntitySelectInModal();
+          buildAllMultiSelects();
+          applyFilters();
+          setSyncStatus(`Live (${members.length})`, "live");
+          if (!isSilent) showToast(`Loaded ${members.length} members`);
         } else {
           setSyncStatus("Error", "");
           if (!isSilent) showToast(json.message || "Failed to load data");
@@ -938,6 +1012,11 @@
     function updateLockUI() {
       document.getElementById("addBtn").style.display = isUnlocked ? "inline-flex" : "none";
       document.getElementById("adminToolsSection").style.display = isUnlocked ? "flex" : "none";
+    }
+
+    function toggleAccordion(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("open");
     }
 
     async function openUsersModal() { openModal("usersModal"); await loadUsersList(); }
@@ -978,6 +1057,7 @@
       document.getElementById("uPass").value = "";
       document.getElementById("uRole").value = r;
       document.getElementById("uActive").value = a ? "true" : "false";
+      const acc = document.getElementById("addUserAccordion"); if (acc) acc.classList.add("open");
     }
 
     async function saveSheetUser() {
@@ -1066,7 +1146,7 @@
       if (!m) return;
       document.getElementById("noteMemberId").value = m.id;
       document.getElementById("noteModalTitle").textContent = m.name;
-      document.getElementById("noteMemberSub").textContent = `${m.position} • ${m.cluster} • ${m.entity}`;
+      document.getElementById("noteMemberSub").textContent = `${[m.position, m.cluster, m.entity].filter(Boolean).join(" • ") || "Member"}`;
       const existing = localNotes[m.id] || "";
       document.getElementById("noteTextarea").value = existing;
       if (existing.trim()) {
@@ -1105,7 +1185,7 @@
       updateNotesBadge(); applyFilters(); closeModal("noteModal"); showToast("Note removed");
     }
 
-    function toggleShowEmail() {
+        function toggleShowEmail() {
       showEmail = !showEmail;
       const btn = document.getElementById("emailToggleBtn");
       if (btn) {
@@ -1215,6 +1295,50 @@
       applyFilters();
     }
 
+    function getClusterRank(cluster) {
+      const c = String(cluster || "").trim().toLowerCase();
+      if (!c) return 99;
+      if (c === "center" || c === "centre") return 0;
+      return 1;
+    }
+
+    function getPositionRank(cluster, position) {
+      const c = String(cluster || "").trim().toLowerCase();
+      const p = String(position || "").trim().toLowerCase();
+      if (c === "center" || c === "centre") {
+        if (p.includes("chairman")) return 1;
+        if (p.includes("general secretary") || p.includes("gen sec")) return 2;
+        if (p.includes("executive secretary") || p.includes("exe sec")) return 3;
+        return 10;
+      }
+      if (p === "f.s" || p === "fs" || p.includes("first secretary")) return 1;
+      if (p === "p.s" || p === "ps" || p.includes("prime secretary")) return 2;
+      if (p.includes("f.s,p.s") || p.includes("fs,ps")) return 3;
+      return 10;
+    }
+
+    function sortMembersDirectory(list) {
+      return list.sort((a, b) => {
+        const ea = String(a.entity || "").trim().toLowerCase();
+        const eb = String(b.entity || "").trim().toLowerCase();
+        if (ea !== eb) {
+          if (!ea) return 1;
+          if (!eb) return -1;
+          return ea.localeCompare(eb);
+        }
+        const cra = getClusterRank(a.cluster);
+        const crb = getClusterRank(b.cluster);
+        if (cra !== crb) return cra - crb;
+        const ca = String(a.cluster || "").trim().toLowerCase();
+        const cb = String(b.cluster || "").trim().toLowerCase();
+        if (ca !== cb) return ca.localeCompare(cb);
+        const pra = getPositionRank(a.cluster, a.position);
+        const prb = getPositionRank(b.cluster, b.position);
+        if (pra !== prb) return pra - prb;
+        return String(a.name || "").trim().toLowerCase().localeCompare(String(b.name || "").trim().toLowerCase());
+      });
+    }
+
     function applyFilters() {
       const q = searchInput.value.trim().toLowerCase();
       const qDigits = q.replace(/\D/g, "");
@@ -1234,6 +1358,7 @@
         }
         return true;
       });
+      filteredMembers = sortMembersDirectory(filteredMembers);
       renderChips(); renderCards();
     }
 
@@ -1262,7 +1387,7 @@
                 </div>
                 ${editBtn}
               </div>
-              <div class="badges"><span class="badge">📍 ${escapeHtml(m.entity)}</span><span class="badge badge-cluster">${escapeHtml(m.cluster)}</span>${statusBadge}</div>
+              <div class="badges">${m.entity ? `<span class="badge">📍 ${escapeHtml(m.entity)}</span>` : ""}${m.cluster ? `<span class="badge badge-cluster">${escapeHtml(m.cluster)}</span>` : ""}${statusBadge}</div>
             </div>
             <div>
               <div class="card-meta">
@@ -1282,7 +1407,7 @@
     }
 
     function toggleFieldPopover(e) { e.stopPropagation(); const p = document.getElementById("waFieldPopover"); const o = p.classList.contains("open"); closeAllPopovers(); if (!o) p.classList.add("open"); }
-    function getSelectedWaFields() { const c = ["phone"]; document.querySelectorAll('#waFieldPopover input:checked').forEach(cb => { if (!c.includes(cb.value)) c.push(cb.value); }); return c; }
+    function getSelectedWaFields() { const c = []; document.querySelectorAll('#waFieldPopover input:checked').forEach(cb => c.push(cb.value)); return c.length ? c : ["name", "position", "cluster", "entity", "phone"]; }
     function saveWaFields() { localStorage.setItem(WA_FIELDS_KEY, JSON.stringify(getSelectedWaFields())); }
 
     function copyWhatsAppList() {
@@ -1318,7 +1443,7 @@
 
     function populateEntitySelectInModal() {
       const entities = Array.from(new Set(members.map(m => m.entity))).filter(Boolean).sort();
-      document.getElementById("fEntity").innerHTML = entities.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join("");
+      document.getElementById("fEntity").innerHTML = `<option value="">— Optional —</option>` + entities.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join("");
     }
 
     function openMemberModal(id) {
@@ -1351,7 +1476,9 @@
 
     async function saveMember() {
       const name = document.getElementById("fName").value.trim();
-      if (!name) return showToast("Name is required");
+      const phone = document.getElementById("fPhone").value.trim();
+      if (!name) return showToast("Full Name is required");
+      if (!phone) return showToast("Mobile Number is required");
       const existingId = document.getElementById("editMemberId").value;
       const phone = document.getElementById("fPhone").value.trim();
       const memberObj = {
@@ -1377,7 +1504,7 @@
         if (json.status === "unauthorized") return handleLogout("Session expired.");
         if (json.status === "success") {
           closeModal("memberModal");
-          await loadMembersFromSheet(true, true);
+          await loadMembersFromSheet(true);
           showToast(existingId ? "Member updated" : "Member added");
         } else showToast(json.message || "Save failed");
       } catch (e) { setSyncStatus("Error", ""); showToast("Network error saving member"); }
@@ -1393,7 +1520,7 @@
         });
         const json = await res.json();
         if (json.status === "unauthorized") return handleLogout("Session expired.");
-        if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true, true); showToast("Member deleted"); }
+        if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true); showToast("Member deleted"); }
         else showToast(json.message || "Delete failed");
       } catch (e) { showToast("Network error"); }
     }
@@ -1410,7 +1537,31 @@
       }).join("") : '<div style="font-size:12px;color:var(--text-muted);">No valid numbers.</div>';
     }
 
-    let lastRandomList = [];
+    let lastRandomLists = [];
+    let randomDivideMode = "perList";
+
+    function setRandomMode(mode) {
+      randomDivideMode = mode;
+      document.getElementById("rndModePerList").classList.toggle("active", mode === "perList");
+      document.getElementById("rndModeNumLists").classList.toggle("active", mode === "numLists");
+      document.getElementById("rndCountLabel").textContent = mode === "perList" ? "Members per List" : "No. of Lists";
+    }
+
+    function getRandomSourcePool() {
+      const selEntities = Array.from(document.querySelectorAll('input[name="rndEntity"]:checked')).map(cb => cb.value);
+      const selClusters = Array.from(document.querySelectorAll('input[name="rndCluster"]:checked')).map(cb => cb.value);
+      return members.filter(m => {
+        if (selEntities.length && !selEntities.includes((m.entity || "").trim())) return false;
+        if (selClusters.length && !selClusters.includes((m.cluster || "").trim())) return false;
+        return true;
+      });
+    }
+
+    function updateRandomPoolSummary() {
+      const count = getRandomSourcePool().length;
+      const el = document.getElementById("rndPoolSummary");
+      if (el) el.textContent = `(${count} selected)`;
+    }
 
     function openRandomModal() {
       const entities = Array.from(new Set(members.map(m => (m.entity || "").trim()))).filter(Boolean).sort();
@@ -1419,56 +1570,170 @@
       document.getElementById("rndEntityBox").innerHTML = entities.map(val => {
         const checked = selectedFilters.entity.has(val) ? "checked" : "";
         return `<label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;background:#fff;border:1px solid var(--border);padding:3px 7px;border-radius:7px;cursor:pointer;">
-          <input type="checkbox" name="rndEntity" value="${escapeHtml(val)}" ${checked} style="accent-color:var(--primary);" /> ${escapeHtml(val)}
+          <input type="checkbox" name="rndEntity" value="${escapeHtml(val)}" ${checked} onchange="updateRandomPoolSummary()" style="accent-color:var(--primary);" /> ${escapeHtml(val)}
         </label>`;
       }).join("") || '<span style="font-size:11.5px;color:var(--text-muted);">No entities loaded</span>';
 
       document.getElementById("rndClusterBox").innerHTML = clusters.map(val => {
         const checked = selectedFilters.cluster.has(val) ? "checked" : "";
         return `<label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;background:#fff;border:1px solid var(--border);padding:3px 7px;border-radius:7px;cursor:pointer;">
-          <input type="checkbox" name="rndCluster" value="${escapeHtml(val)}" ${checked} style="accent-color:var(--primary);" /> ${escapeHtml(val)}
+          <input type="checkbox" name="rndCluster" value="${escapeHtml(val)}" ${checked} onchange="updateRandomPoolSummary()" style="accent-color:var(--primary);" /> ${escapeHtml(val)}
         </label>`;
       }).join("") || '<span style="font-size:11.5px;color:var(--text-muted);">No clusters loaded</span>';
 
+      updateRandomPoolSummary();
+      document.getElementById("rndResultHeader").style.display = "none";
+      document.getElementById("randomResult").innerHTML = "";
       openModal("randomModal");
-      generateRandomList();
     }
 
     function setRandomChecks(type, state) {
       const name = type === "entity" ? "rndEntity" : "rndCluster";
       document.querySelectorAll(`input[name="${name}"]`).forEach(cb => cb.checked = state);
+      updateRandomPoolSummary();
+    }
+
+    function getSelectedRandomFields() {
+      const checked = Array.from(document.querySelectorAll('input[name="rndField"]:checked')).map(cb => cb.value);
+      return checked.length ? checked : ["name", "phone"];
+    }
+
+    function formatRandomMemberText(m, idx, fields) {
+      const p = normalizePhone(m.phone);
+      const w = normalizePhone(m.whatsapp || m.phone);
+      const parts = [];
+      if (fields.includes("name")) parts.push(`*${m.name}*`);
+      if (fields.includes("phone") && (p.valid || m.phone)) parts.push(p.valid ? p.display : m.phone);
+      if (fields.includes("whatsapp") && (w.valid || m.whatsapp)) parts.push(`WA: ${w.valid ? w.display : m.whatsapp}`);
+      if (fields.includes("entity") && m.entity) parts.push(m.entity);
+      if (fields.includes("position") && m.position) parts.push(m.position);
+      if (fields.includes("email") && m.email) parts.push(m.email);
+      return `${idx + 1}. ${parts.join(" — ")}`;
+    }
+
+    function formatRandomMemberHtml(m, idx, fields) {
+      const p = normalizePhone(m.phone);
+      const w = normalizePhone(m.whatsapp || m.phone);
+      const parts = [];
+      if (fields.includes("name")) parts.push(`<strong>${escapeHtml(m.name)}</strong>`);
+      if (fields.includes("phone") && (p.valid || m.phone)) parts.push(escapeHtml(p.valid ? p.display : m.phone));
+      if (fields.includes("whatsapp") && (w.valid || m.whatsapp)) parts.push(`WA: ${escapeHtml(w.valid ? w.display : m.whatsapp)}`);
+      if (fields.includes("entity") && m.entity) parts.push(escapeHtml(m.entity));
+      if (fields.includes("position") && m.position) parts.push(escapeHtml(m.position));
+      if (fields.includes("email") && m.email) parts.push(escapeHtml(m.email));
+      return `<div class="rnd-member-row">${idx + 1}. ${parts.join(" — ")}</div>`;
     }
 
     function generateRandomList() {
-      const selEntities = Array.from(document.querySelectorAll('input[name="rndEntity"]:checked')).map(cb => cb.value);
-      const selClusters = Array.from(document.querySelectorAll('input[name="rndCluster"]:checked')).map(cb => cb.value);
-
-      const sourcePool = members.filter(m => {
-        if (selEntities.length && !selEntities.includes((m.entity || "").trim())) return false;
-        if (selClusters.length && !selClusters.includes((m.cluster || "").trim())) return false;
-        return true;
-      });
-
-      const n = Math.max(1, parseInt(document.getElementById("randomCount").value || "5", 10));
-      const pool = [...sourcePool].sort(() => Math.random() - 0.5).slice(0, n);
-      lastRandomList = pool;
-
-      if (!pool.length) {
-        document.getElementById("randomResult").innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">No members match selected Entity / Cluster.</div>';
+      const sourcePool = getRandomSourcePool();
+      if (!sourcePool.length) {
+        document.getElementById("rndResultHeader").style.display = "none";
+        document.getElementById("randomResult").innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);text-align:center;padding:16px;">No members match selected Entity / Cluster.</div>';
         return;
       }
 
-      document.getElementById("randomResult").innerHTML = pool.map((m, i) => `
-        <div style="padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-size:12.5px;background:var(--surface);">
-          <strong>${i + 1}. ${escapeHtml(m.name)}</strong> — ${escapeHtml(m.position)}<br/>
-          <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(m.entity)} • ${escapeHtml(m.cluster)}</span>
-        </div>`).join("");
+      const shuffled = [...sourcePool].sort(() => Math.random() - 0.5);
+      const countVal = Math.max(1, parseInt(document.getElementById("randomCount").value || "5", 10));
+      const prefix = (document.getElementById("randomPrefix").value || "List").trim();
+      const fields = getSelectedRandomFields();
+
+      const lists = [];
+      if (randomDivideMode === "perList") {
+        for (let i = 0; i < shuffled.length; i += countVal) {
+          lists.push(shuffled.slice(i, i + countVal));
+        }
+      } else {
+        const numLists = Math.min(countVal, shuffled.length);
+        for (let i = 0; i < numLists; i++) lists.push([]);
+        shuffled.forEach((m, idx) => {
+          lists[idx % numLists].push(m);
+        });
+      }
+
+      lastRandomLists = lists.map((items, idx) => ({
+        title: `${prefix} ${idx + 1} (${items.length})`,
+        items
+      }));
+
+      document.getElementById("rndResultHeader").style.display = "flex";
+      document.getElementById("rndResultTitle").textContent = `Generated Lists (${lastRandomLists.length})`;
+
+      document.getElementById("randomResult").innerHTML = lastRandomLists.map((lst, idx) => `
+        <div class="rnd-list-card">
+          <div class="rnd-list-head">
+            <span class="rnd-list-title">${escapeHtml(lst.title)}</span>
+            <button type="button" class="btn btn-xs btn-primary" style="background:var(--whatsapp); border-color:var(--whatsapp);" onclick="copySingleRandomList(${idx})">Copy List</button>
+          </div>
+          <div>${lst.items.map((m, i) => formatRandomMemberHtml(m, i, fields)).join("")}</div>
+        </div>
+      `).join("");
     }
 
-    function copyRandomResult() {
-      if (!lastRandomList.length) return showToast("Generate a list first");
-      const text = "*Random Selection*\n\n" + lastRandomList.map((m, i) => `${i + 1}. *${m.name}* — ${m.position} (${m.entity} • ${m.cluster})`).join("\n");
-      copyTextSafe(text, `Copied ${lastRandomList.length} random members!`);
+    function copySingleRandomList(idx) {
+      const lst = lastRandomLists[idx];
+      if (!lst) return;
+      const fields = getSelectedRandomFields();
+      const text = `*${lst.title}*
+
+` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("
+");
+      copyTextSafe(text, `Copied ${lst.title}!`);
+    }
+
+    function copyAllRandomLists() {
+      if (!lastRandomLists.length) return showToast("Generate lists first");
+      const fields = getSelectedRandomFields();
+      const text = lastRandomLists.map(lst => `*${lst.title}*
+` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("
+")).join("
+
+");
+      copyTextSafe(text, `Copied all ${lastRandomLists.length} lists!`);
+    }
+
+    function getShortEntityKey(entity) {
+      const raw = String(entity || "").trim();
+      if (!raw) return "";
+      const cleaned = raw.replace(/\b(zone|sector|area|region|unit)\b/gi, "").trim();
+      const words = (cleaned || raw).split(/\s+/).filter(Boolean);
+      if (words.length === 1) return words[0].slice(0, 4).toUpperCase();
+      return words.map(w => w[0]).join("").toUpperCase();
+    }
+
+    function getShortClusterKey(cluster) {
+      const c = String(cluster || "").trim().toLowerCase();
+      if (!c) return "";
+      if (c === "center" || c === "centre") return "CTR";
+      if (c.includes("finance")) return "FIN";
+      if (c.includes("kalalayam")) return "KAL";
+      if (c.includes("wisdom")) return "W";
+      if (c.includes("media")) return "MED";
+      if (c.includes("student")) return "STU";
+      if (c.includes("organiz")) return "ORG";
+      return c.split(/\s+/).map(w => w[0]).join("").toUpperCase();
+    }
+
+    function getShortPositionKey(position) {
+      const p = String(position || "").trim().toLowerCase();
+      if (!p) return "";
+      if (p.includes("chairman")) return "CHR";
+      if (p.includes("general secretary") || p.includes("gen sec")) return "GS";
+      if (p.includes("executive secretary") || p.includes("exe sec")) return "ES";
+      if (p.includes("f.s,p.s") || p.includes("fs,ps")) return "FS_PS";
+      if (p === "f.s" || p === "fs" || p.includes("first secretary")) return "FS";
+      if (p === "p.s" || p === "ps" || p.includes("prime secretary")) return "PS";
+      if (p.includes("executive (eb)") || p === "eb") return "EB";
+      if (p.includes("additional centrum")) return "AC";
+      return p.split(/[\s,]+/).filter(Boolean).map(w => w[0]).join("").toUpperCase();
+    }
+
+    function buildContactDisplayName(m) {
+      const name = String(m.name || "").trim();
+      const eKey = getShortEntityKey(m.entity);
+      const cKey = getShortClusterKey(m.cluster);
+      const pKey = getShortPositionKey(m.position);
+      const tags = [eKey, cKey, pKey].filter(Boolean);
+      return tags.length ? `${name} [${tags.join("_")}]` : name;
     }
 
     function downloadVCard() {
@@ -1476,7 +1741,21 @@
       if (!valid.length) return showToast("No valid contacts");
       const vcf = valid.map(m => {
         const p = normalizePhone(m.phone);
-        return ["BEGIN:VCARD", "VERSION:3.0", `FN:${m.name} (${m.entity})`, `ORG:UAE Zone EB - ${m.entity}`, `TITLE:${m.position} - ${m.cluster}`, `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`, m.email ? `EMAIL:${m.email}` : "", "END:VCARD"].filter(Boolean).join("\r\n");
+        const fn = buildContactDisplayName(m);
+        const nParts = fn.split(/\s+/);
+        const lastName = nParts.length > 1 ? nParts.pop() : "";
+        const firstName = nParts.join(" ");
+        return [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          `N:${lastName};${firstName};;;`,
+          `FN:${fn}`,
+          m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
+          (m.position || m.cluster) ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}` : "",
+          `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`,
+          m.email ? `EMAIL:${m.email}` : "",
+          "END:VCARD"
+        ].filter(Boolean).join("\r\n");
       }).join("\r\n");
       triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
     }
