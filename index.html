@@ -487,18 +487,10 @@
 
       <div class="tool-card">
         <div class="tool-head">
-          <div class="tool-name">✉️ Show Email Addresses</div>
-          <button type="button" id="emailToggleBtn" class="btn btn-sm" onclick="toggleShowEmail()">Off</button>
+          <div class="tool-name">🎲 Random List Maker</div>
+          <button type="button" class="btn btn-sm" onclick="openRandomModal()">Pick</button>
         </div>
-        <div class="tool-desc">Toggle whether email addresses are shown on member cards.</div>
-      </div>
-
-      <div class="tool-card">
-        <div class="tool-head">
-          <div class="tool-name">🔑 Change Password</div>
-          <button type="button" class="btn btn-sm" onclick="openChangePasswordModal()">Update</button>
-        </div>
-        <div class="tool-desc">Change your account login password securely.</div>
+        <div class="tool-desc">Randomly draw members from selected Entities & Clusters.</div>
       </div>
 
       <div class="tool-card">
@@ -511,18 +503,10 @@
 
       <div class="tool-card">
         <div class="tool-head">
-          <div class="tool-name">💬 Custom WhatsApp Broadcast</div>
-          <button type="button" class="btn btn-sm btn-primary" onclick="openBroadcastModal()">Open</button>
+          <div class="tool-name">✉️ Show Email Addresses</div>
+          <button type="button" id="emailToggleBtn" class="btn btn-sm" onclick="toggleShowEmail()">Off</button>
         </div>
-        <div class="tool-desc">Send personalized messages with <code>{name}</code>, <code>{position}</code>, <code>{cluster}</code>, <code>{entity}</code>.</div>
-      </div>
-
-      <div class="tool-card">
-        <div class="tool-head">
-          <div class="tool-name">🎲 Random List Maker</div>
-          <button type="button" class="btn btn-sm" onclick="openRandomModal()">Pick</button>
-        </div>
-        <div class="tool-desc">Randomly draw members from selected Entities & Clusters.</div>
+        <div class="tool-desc">Toggle whether email addresses are shown on member cards.</div>
       </div>
 
       <div class="tool-card">
@@ -535,10 +519,26 @@
 
       <div class="tool-card">
         <div class="tool-head">
+          <div class="tool-name">🔑 Change Password</div>
+          <button type="button" class="btn btn-sm" onclick="openChangePasswordModal()">Update</button>
+        </div>
+        <div class="tool-desc">Change your account login password securely.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head">
           <div class="tool-name">📲 Install App (PWA)</div>
           <button type="button" class="btn btn-sm" onclick="triggerPwaInstall()">Install</button>
         </div>
         <div class="tool-desc">Add to Home Screen for quick app-like access.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-name">💬 Custom WhatsApp Broadcast</div>
+          <button type="button" class="btn btn-sm btn-primary" onclick="openBroadcastModal()">Open</button>
+        </div>
+        <div class="tool-desc">Send personalized messages with <code>{name}</code>, <code>{position}</code>, <code>{cluster}</code>, <code>{entity}</code>.</div>
       </div>
 
       <div style="margin-top:auto; padding-top:8px; display:flex; justify-content:space-between; align-items:center;">
@@ -1452,7 +1452,7 @@
         if (fields.includes("myNote") && localNotes[m.id]) entry += "\n   _" + localNotes[m.id].trim() + "_";
         return entry;
       });
-      copyTextSafe(title + "\n\n" + lines.join("\n"), `Copied ${filteredMembers.length} members for WhatsApp!`);
+      copyTextSafe(title + "\n\n" + lines.join("\n\n"), `Copied ${filteredMembers.length} members for WhatsApp!`);
     }
 
     function toggleDrawer(open) { document.getElementById("toolsDrawer").classList.toggle("open", open); document.getElementById("drawerBackdrop").classList.toggle("open", open); }
@@ -1695,14 +1695,14 @@
       const lst = lastRandomLists[idx];
       if (!lst) return;
       const fields = getSelectedRandomFields();
-      const text = `*${lst.title}*\n\n` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("\n");
+      const text = `*${lst.title}*\n\n` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("\n\n");
       copyTextSafe(text, `Copied ${lst.title}!`);
     }
 
     function copyAllRandomLists() {
       if (!lastRandomLists.length) return showToast("Generate lists first");
       const fields = getSelectedRandomFields();
-      const text = lastRandomLists.map(lst => `*${lst.title}*\n` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("\n")).join("\n\n");
+      const text = lastRandomLists.map(lst => `*${lst.title}*\n\n` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("\n\n")).join("\n\n\n");
       copyTextSafe(text, `Copied all ${lastRandomLists.length} lists!`);
     }
 
