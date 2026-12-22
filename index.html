@@ -49,7 +49,6 @@
       padding-bottom: 76px;
     }
 
-    /* Full-Screen Login Lock */
     #loginScreen {
       position: fixed; inset: 0; z-index: 200;
       background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
@@ -258,7 +257,6 @@
     .field label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
     .field input, .field select, .field textarea { font-family: inherit; font-size: 13px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); outline: none; }
     .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
-
 
     .modal-box.fullscreen {
       width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh;
@@ -473,7 +471,7 @@
         <div class="tool-card">
           <div class="tool-head">
             <div class="tool-name">☁️ Refresh from Sheet</div>
-            <button type="button" class="btn btn-sm btn-primary" onclick="loadMembersFromSheet(false)">↻ Sync</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="loadMembersFromSheet(false, true)">↻ Sync</button>
           </div>
           <div class="tool-desc">Reload the latest directory data from Google Sheet.</div>
         </div>
@@ -494,6 +492,7 @@
         </div>
         <div class="tool-desc">Toggle whether email addresses are shown on member cards.</div>
       </div>
+
       <div class="tool-card">
         <div class="tool-head">
           <div class="tool-name">🔑 Change Password</div>
@@ -501,6 +500,7 @@
         </div>
         <div class="tool-desc">Change your account login password securely.</div>
       </div>
+
       <div class="tool-card">
         <div class="tool-head">
           <div class="tool-name">📝 My Local Notes (<span id="notesCountBadge">0</span>)</div>
@@ -522,7 +522,7 @@
           <div class="tool-name">🎲 Random List Maker</div>
           <button type="button" class="btn btn-sm" onclick="openRandomModal()">Pick</button>
         </div>
-        <div class="tool-desc">Randomly draw members from the currently filtered list.</div>
+        <div class="tool-desc">Randomly draw members from selected Entities & Clusters.</div>
       </div>
 
       <div class="tool-card">
@@ -663,7 +663,6 @@
         <button type="button" class="btn btn-sm" onclick="closeModal('randomModal')">✕ Close</button>
       </div>
       <div class="modal-body" style="flex:1; max-width:900px; width:100%; margin:0 auto;">
-        <!-- 1. Entity & Cluster Multi-Select (Expandable) -->
         <div class="accordion open" id="rndFilterAcc">
           <button type="button" class="accordion-head" onclick="toggleAccordion('rndFilterAcc')">
             <span>1. Select Entity & Cluster <span id="rndPoolSummary" style="color:var(--primary); font-weight:800;"></span></span>
@@ -693,7 +692,6 @@
           </div>
         </div>
 
-        <!-- 2. Divide By Options (Expandable) -->
         <div class="accordion open" id="rndDivideAcc">
           <button type="button" class="accordion-head" onclick="toggleAccordion('rndDivideAcc')">
             <span>2. Divide By (Members per List / No. of Lists)</span>
@@ -717,7 +715,6 @@
           </div>
         </div>
 
-        <!-- 3. Fields to Include (Expandable) -->
         <div class="accordion" id="rndFieldsAcc">
           <button type="button" class="accordion-head" onclick="toggleAccordion('rndFieldsAcc')">
             <span>3. Fields to Include in List (Default: Name, Mobile)</span>
@@ -781,12 +778,12 @@
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzrHTIF4BLtQke5PpVqKx05V5ejGIIsGZuYmwWVKfcropmuETT_kTdcvb_zVgy7wze9qg/exec";
     const SHEET_TAB = "Members";
-    const SESSION_KEY = "uae_eb_dir_v9_session";
-    const WA_FIELDS_KEY = "uae_eb_dir_v9_wafields";
+    const SESSION_KEY = "uae_eb_dir_v10_session";
+    const DATA_CACHE_KEY = "uae_eb_dir_v10_members_cache";
+    const WA_FIELDS_KEY = "uae_eb_dir_v10_wafields";
     const LOCAL_NOTES_KEY = "uae_eb_dir_v4_local_notes";
     const AUTO_LOGOUT_MS = 60 * 60 * 1000; // 1 hour idle auto-logout
 
-    // Zero hardcoded member data — loaded only after valid login token!
     let members = [];
     let filteredMembers = [];
     let localNotes = {};
@@ -810,7 +807,7 @@
       try {
         const savedWa = JSON.parse(localStorage.getItem(WA_FIELDS_KEY));
         if (Array.isArray(savedWa) && savedWa.length) {
-          document.querySelectorAll('#waFieldPopover input[type="checkbox"]').forEach(cb => {
+          document.querySelectorAll('#waFieldPopover input[type="checkbox"]:not(:disabled)').forEach(cb => {
             cb.checked = savedWa.includes(cb.value);
           });
         }
@@ -838,6 +835,15 @@
       });
     }
 
+    function hydrateMembersData(rawList) {
+      members = (rawList || []).map(m => Object.assign({}, m, { entity: m.entity || m.zone || "" }));
+      try { sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify(members)); } catch (e) {}
+      populateEntitySelectInModal();
+      buildAllMultiSelects();
+      applyFilters();
+      setSyncStatus(`Live (${members.length})`, "live");
+    }
+
     function checkSessionOnLoad() {
       try {
         const s = JSON.parse(sessionStorage.getItem(SESSION_KEY));
@@ -845,7 +851,17 @@
           sessionToken = s.token;
           currentUser = s.user;
           applyLoggedInSession(s.user);
-          loadMembersFromSheet(true);
+
+          const cachedRaw = sessionStorage.getItem(DATA_CACHE_KEY);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              hydrateMembersData(parsed);
+              loadMembersFromSheet(true, false);
+              return;
+            }
+          }
+          loadMembersFromSheet(true, false);
           return;
         }
       } catch (e) {}
@@ -871,19 +887,24 @@
 
       errBox.style.display = "none";
       btn.disabled = true;
-      btn.textContent = "Verifying...";
+      btn.textContent = "Unlocking...";
 
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "login", username, password })
+          body: JSON.stringify({ action: "login", username, password, sheet: SHEET_TAB })
         });
         const json = await res.json();
         if (json.status === "success" && json.token && json.user) {
           sessionToken = json.token;
           sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: json.token, user: json.user }));
           applyLoggedInSession(json.user);
-          await loadMembersFromSheet(false);
+
+          if (Array.isArray(json.data)) {
+            hydrateMembersData(json.data);
+          } else {
+            await loadMembersFromSheet(false, false);
+          }
           showToast(`Welcome, ${json.user.name || json.user.username}!`);
         } else {
           errBox.textContent = json.message || "Invalid username or password";
@@ -959,6 +980,7 @@
       clearTimeout(idleTimer);
       const oldToken = sessionToken;
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(DATA_CACHE_KEY);
       sessionToken = "";
       currentUser = null;
       isUnlocked = false;
@@ -980,12 +1002,13 @@
       }
     }
 
-    async function loadMembersFromSheet(isSilent) {
+    async function loadMembersFromSheet(isSilent, forceRefresh) {
       if (!sessionToken) return;
       if (!isSilent) toggleDrawer(false);
-      setSyncStatus("Loading...", "syncing");
+      setSyncStatus("Syncing...", "syncing");
       try {
-        const url = `${GAS_URL}?action=members&sheet=${encodeURIComponent(SHEET_TAB)}&token=${encodeURIComponent(sessionToken)}`;
+        const refParam = forceRefresh ? "&refresh=1" : "";
+        const url = `${GAS_URL}?action=members&sheet=${encodeURIComponent(SHEET_TAB)}&token=${encodeURIComponent(sessionToken)}${refParam}`;
         const res = await fetch(url);
         const json = await res.json();
         if (json.status === "unauthorized") {
@@ -993,12 +1016,8 @@
           return;
         }
         if (json.status === "success" && Array.isArray(json.data)) {
-          members = json.data.map(m => Object.assign({}, m, { entity: m.entity || m.zone || "" }));
-          populateEntitySelectInModal();
-          buildAllMultiSelects();
-          applyFilters();
-          setSyncStatus(`Live (${members.length})`, "live");
-          if (!isSilent) showToast(`Loaded ${members.length} members`);
+          hydrateMembersData(json.data);
+          if (!isSilent) showToast(`Synced ${members.length} members`);
         } else {
           setSyncStatus("Error", "");
           if (!isSilent) showToast(json.message || "Failed to load data");
@@ -1185,7 +1204,7 @@
       updateNotesBadge(); applyFilters(); closeModal("noteModal"); showToast("Note removed");
     }
 
-        function toggleShowEmail() {
+    function toggleShowEmail() {
       showEmail = !showEmail;
       const btn = document.getElementById("emailToggleBtn");
       if (btn) {
@@ -1407,7 +1426,7 @@
     }
 
     function toggleFieldPopover(e) { e.stopPropagation(); const p = document.getElementById("waFieldPopover"); const o = p.classList.contains("open"); closeAllPopovers(); if (!o) p.classList.add("open"); }
-    function getSelectedWaFields() { const c = []; document.querySelectorAll('#waFieldPopover input:checked').forEach(cb => c.push(cb.value)); return c.length ? c : ["name", "position", "cluster", "entity", "phone"]; }
+    function getSelectedWaFields() { const c = ["phone"]; document.querySelectorAll('#waFieldPopover input:checked').forEach(cb => { if (!c.includes(cb.value)) c.push(cb.value); }); return c; }
     function saveWaFields() { localStorage.setItem(WA_FIELDS_KEY, JSON.stringify(getSelectedWaFields())); }
 
     function copyWhatsAppList() {
@@ -1455,10 +1474,10 @@
         document.getElementById("memberModalTitle").textContent = `Edit Member (${m.id})`;
         document.getElementById("editMemberId").value = m.id;
         document.getElementById("fName").value = m.name;
-        document.getElementById("fEntity").value = m.entity;
-        document.getElementById("fCluster").value = m.cluster;
-        document.getElementById("fPosition").value = m.position;
-        document.getElementById("fStatus").value = m.status || "Pending";
+        document.getElementById("fEntity").value = m.entity || "";
+        document.getElementById("fCluster").value = m.cluster || "";
+        document.getElementById("fPosition").value = m.position || "";
+        document.getElementById("fStatus").value = m.status || "";
         document.getElementById("fPhone").value = m.phone;
         document.getElementById("fWhatsapp").value = m.whatsapp || "";
         document.getElementById("fEmail").value = m.email;
@@ -1469,6 +1488,10 @@
         document.getElementById("memberModalTitle").textContent = "Add New Member";
         document.getElementById("editMemberId").value = "";
         ["fName", "fPhone", "fWhatsapp", "fEmail", "fDob", "fNotes"].forEach(k => document.getElementById(k).value = "");
+        document.getElementById("fEntity").value = "";
+        document.getElementById("fCluster").value = "";
+        document.getElementById("fPosition").value = "";
+        document.getElementById("fStatus").value = "";
         delBtn.style.display = "none";
       }
       openModal("memberModal");
@@ -1480,7 +1503,6 @@
       if (!name) return showToast("Full Name is required");
       if (!phone) return showToast("Mobile Number is required");
       const existingId = document.getElementById("editMemberId").value;
-      const phone = document.getElementById("fPhone").value.trim();
       const memberObj = {
         id: existingId || ("M" + String(members.length + 1).padStart(3, "0")),
         name,
@@ -1489,7 +1511,7 @@
         position: document.getElementById("fPosition").value,
         status: document.getElementById("fStatus").value,
         phone,
-        whatsapp: document.getElementById("fWhatsapp").value.trim() || phone,
+        whatsapp: document.getElementById("fWhatsapp").value.trim(),
         email: document.getElementById("fEmail").value.trim().toLowerCase(),
         dob: document.getElementById("fDob").value.trim(),
         notes: document.getElementById("fNotes").value.trim()
@@ -1504,7 +1526,7 @@
         if (json.status === "unauthorized") return handleLogout("Session expired.");
         if (json.status === "success") {
           closeModal("memberModal");
-          await loadMembersFromSheet(true);
+          await loadMembersFromSheet(true, true);
           showToast(existingId ? "Member updated" : "Member added");
         } else showToast(json.message || "Save failed");
       } catch (e) { setSyncStatus("Error", ""); showToast("Network error saving member"); }
@@ -1520,7 +1542,7 @@
         });
         const json = await res.json();
         if (json.status === "unauthorized") return handleLogout("Session expired.");
-        if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true); showToast("Member deleted"); }
+        if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true, true); showToast("Member deleted"); }
         else showToast(json.message || "Delete failed");
       } catch (e) { showToast("Network error"); }
     }
@@ -1673,21 +1695,14 @@
       const lst = lastRandomLists[idx];
       if (!lst) return;
       const fields = getSelectedRandomFields();
-      const text = `*${lst.title}*
-
-` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("
-");
+      const text = `*${lst.title}*\n\n` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("\n");
       copyTextSafe(text, `Copied ${lst.title}!`);
     }
 
     function copyAllRandomLists() {
       if (!lastRandomLists.length) return showToast("Generate lists first");
       const fields = getSelectedRandomFields();
-      const text = lastRandomLists.map(lst => `*${lst.title}*
-` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("
-")).join("
-
-");
+      const text = lastRandomLists.map(lst => `*${lst.title}*\n` + lst.items.map((m, i) => formatRandomMemberText(m, i, fields)).join("\n")).join("\n\n");
       copyTextSafe(text, `Copied all ${lastRandomLists.length} lists!`);
     }
 
