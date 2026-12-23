@@ -542,13 +542,13 @@
 
       <div class="tool-card">
         <div class="tool-head">
-          <div class="tool-name">🔑 Password</div>
+          <div class="tool-name">🔑 Password & Quick PIN</div>
           <div style="display:flex; gap:5px;">
             <button type="button" class="btn btn-xs" onclick="openChangePasswordModal()">Password</button>
 
           </div>
         </div>
-        <div class="tool-desc">Update your account password.</div>
+        <div class="tool-desc">Update your account password or set a 4–6 digit Quick PIN for faster sign-in.</div>
       </div>
 
       <div class="tool-card">
@@ -1343,9 +1343,12 @@
     }
 
     function clearLocalNote() {
-      delete localNotes[document.getElementById("noteMemberId").value];
+      const id = document.getElementById("noteMemberId").value;
+      delete localNotes[id];
       localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(localNotes));
-      updateNotesBadge(); applyFilters(); closeModal("noteModal"); showToast("Note removed");
+      updateNotesBadge(); applyFilters(); closeModal("noteModal");
+      syncNotesWithCloud(id, "");
+      showToast("Note removed & synced!");
     }
 
         function toggleShowEmail() {
