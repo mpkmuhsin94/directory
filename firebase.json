@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "uae-dir",
     "public": ".",
     "ignore": [
       "firebase.json",
