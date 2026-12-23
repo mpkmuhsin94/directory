@@ -16,4 +16,4 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UAE_ZONE_EB_DIRECTORY }}
           channelId: live
           projectId: uae-zone-eb-directory
-          site: uae-dir
+          target: uae-dir
