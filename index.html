@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1D1754" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="UAE EB Dir" />
@@ -817,7 +818,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbyII8ze9mehzQevu8sg6JcQt8FlWhHEtdbNSHgptS2ayfjSQ4aaj0GBQn7VZVcYCbsNTw/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzrHTIF4BLtQke5PpVqKx05V5ejGIIsGZuYmwWVKfcropmuETT_kTdcvb_zVgy7wze9qg/exec";
     const SHEET_TAB = "Members";
     const SESSION_KEY = "uae_eb_dir_v9_session";
     const WA_FIELDS_KEY = "uae_eb_dir_v9_wafields";
@@ -1609,7 +1610,7 @@
       if (!name) return showToast("Full Name is required");
       if (!phone) return showToast("Mobile Number is required");
       const existingId = document.getElementById("editMemberId").value;
-      const phone = document.getElementById("fPhone").value.trim();
+      
       const memberObj = {
         id: existingId || ("M" + String(members.length + 1).padStart(3, "0")),
         name,
