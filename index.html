@@ -1983,8 +1983,39 @@
       triggerDownload(rows.join("\r\n"), "UAE_Zone_EB_Export.csv", "text/csv");
     }
 
-    function triggerDownload(content, filename, mime) {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = filename; a.click();
+    function isAppleMobileDevice() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
+
+    async function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const file = typeof File !== "undefined" ? new File([blob], filename, { type: mime }) : null;
+
+      if (isAppleMobileDevice() && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: filename,
+            text: filename
+          });
+          showToast("Ready to save or share!");
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
     }
 
     function showInstallBannerIfReady() {
