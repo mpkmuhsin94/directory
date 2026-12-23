@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "uae-zone-eb-directory"
+  },
+  "targets": {
+    "uae-zone-eb-directory": {
+      "hosting": {
+        "uae-dir": [
+          "uae-dir"
+        ]
+      }
+    }
+  }
+}
