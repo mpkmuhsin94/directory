@@ -1752,29 +1752,44 @@
       return tags.length ? `${name} [${tags.join("_")}]` : name;
     }
 
-    function downloadVCard() {
-      const valid = filteredMembers.filter(m => normalizePhone(m.phone).valid);
-      if (!valid.length) return showToast("No valid contacts");
-      const vcf = valid.map(m => {
-        const p = normalizePhone(m.phone);
-        const fn = buildContactDisplayName(m);
-        const nParts = fn.split(/\s+/);
-        const lastName = nParts.length > 1 ? nParts.pop() : "";
-        const firstName = nParts.join(" ");
-        return [
-          "BEGIN:VCARD",
-          "VERSION:3.0",
-          `N:${lastName};${firstName};;;`,
-          `FN:${fn}`,
-          m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
-          (m.position || m.cluster) ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}` : "",
-          `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`,
-          m.email ? `EMAIL:${m.email}` : "",
-          "END:VCARD"
-        ].filter(Boolean).join("\r\n");
-      }).join("\r\n");
-      triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
+    async function downloadVCard() {
+  const valid = filteredMembers.filter(m => normalizePhone(m.phone).valid);
+  if (!valid.length) return showToast("No valid contacts");
+
+  const vcf = valid.map(m => {
+    const p = normalizePhone(m.phone);
+    const fn = buildContactDisplayName(m);
+    const nParts = fn.split(/\s+/);
+    const lastName = nParts.length > 1 ? nParts.pop() : "";
+    const firstName = nParts.join(" ");
+    return [
+      "BEGIN:VCARD",
+      "VERSION:3.0",
+      `N:${lastName};${firstName};;;`,
+      `FN:${fn}`,
+      m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
+      (m.position || m.cluster) ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}` : "",
+      `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`,
+      m.email ? `EMAIL:${m.email}` : "",
+      "END:VCARD"
+    ].filter(Boolean).join("\r\n");
+  }).join("\r\n");
+
+  const file = new File([vcf], "UAE_Zone_EB_Contacts.vcf", { type: "text/vcard" });
+
+  // iPhone / Mobile native Share Sheet (best for saving to Contacts)
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "UAE Zone EB Contacts" });
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return;
     }
+  }
+
+  // Fallback for laptop / desktop browsers
+  triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
+}
 
     function exportCSV() {
       const headers = ["id", "name", "cluster", "position", "entity", "phone", "whatsapp", "email", "dob", "status", "notes"];
