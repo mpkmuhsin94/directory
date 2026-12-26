@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1D1754" />
-  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="UAE EB Dir" />
@@ -321,21 +320,27 @@
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
-      <div class="brand-logo" style="overflow:hidden; padding:4px;">
-  <img src="./rsc-logo.png" alt="RSC Logo" style="width:100%; height:100%; object-fit:contain;" />
-</div>
+        <div class="brand-logo">UAE</div>
         <div style="font-size:17px; font-weight:800; color:var(--text);">UAE Zone EB Directory</div>
         <div style="font-size:12px; color:var(--text-muted);">Secured Sign-in (Auto-logout after 1 hr idle)</div>
       </div>
       <div id="loginError" class="login-error"></div>
+      <div class="seg-toggle" style="margin-bottom:2px;">
+        <button type="button" id="loginTabPass" class="seg-btn active" onclick="setLoginMode('password')">Password Login</button>
+        <button type="button" id="loginTabPin" class="seg-btn" onclick="setLoginMode('pin')">Quick PIN Login</button>
+      </div>
       <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:10px;">
         <div class="field">
           <label>Username</label>
           <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" required />
         </div>
-        <div class="field">
+        <div class="field" id="passFieldBox">
           <label>Password</label>
           <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" required />
+        </div>
+        <div class="field" id="pinFieldBox" style="display:none;">
+          <label>4–6 Digit PIN</label>
+          <input type="password" id="loginPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Enter your PIN" autocomplete="one-time-code" />
         </div>
                 <label class="field-opt" style="padding:2px 0;">
           <input type="checkbox" id="rememberUserCb" checked /> Remember my username
@@ -349,9 +354,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-logo" style="overflow:hidden; padding:4px;">
-  <img src="./rsc-logo.png" alt="RSC Logo" style="width:100%; height:100%; object-fit:contain;" />
-</div>
+        <div class="brand-logo">UAE</div>
         <div class="brand-text">
           <div class="brand-title">UAE Zone EB Directory</div>
           <div class="brand-sub">
@@ -546,13 +549,10 @@
 
       <div class="tool-card">
         <div class="tool-head">
-          <div class="tool-name">🔑 Password & Quick PIN</div>
-          <div style="display:flex; gap:5px;">
-            <button type="button" class="btn btn-xs" onclick="openChangePasswordModal()">Password</button>
-
-          </div>
+          <div class="tool-name">🔑 Change Password</div>
+          <button type="button" class="btn btn-sm" onclick="openChangePasswordModal()">Update</button>
         </div>
-        <div class="tool-desc">Update your account password or set a 4–6 digit Quick PIN for faster sign-in.</div>
+        <div class="tool-desc">Change your account login password securely.</div>
       </div>
 
       <div class="tool-card">
@@ -601,7 +601,6 @@
               <div class="field"><label>Full Name *</label><input type="text" id="uDisplayName" placeholder="e.g. AFSAL MAKKOOLPEEDIKA" /></div>
               <div class="field"><label>Username *</label><input type="text" id="uName" placeholder="e.g. afsal" /></div>
               <div class="field"><label>Password *</label><input type="text" id="uPass" placeholder="Set password" /></div>
-              <div class="field"><label>Quick PIN (4–6 digits)</label><input type="text" id="uPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Optional PIN" /></div>
               <div class="field"><label>Role</label><select id="uRole"><option value="user">User (View Only)</option><option value="admin">Admin (Full Edit)</option></select></div>
               <div class="field full"><label>Status</label><select id="uActive"><option value="true">Active</option><option value="false">Disabled</option></select></div>
             </div>
@@ -674,13 +673,13 @@
   </div>
 
   <!-- Broadcast Modal -->
-  <div id="broadcastModal" class="modal">
-    <div class="modal-box">
+  <div id="broadcastModal" class="modal fullscreen-modal">
+    <div class="modal-box fullscreen">
       <div class="modal-head">
-        <div class="modal-title">WhatsApp Broadcast Helper</div>
-        <button type="button" class="btn btn-sm" onclick="closeModal('broadcastModal')">✕</button>
+        <div class="modal-title">💬 Custom WhatsApp Broadcast Helper</div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('broadcastModal')">✕ Close</button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body" style="flex:1; max-width:900px; width:100%; margin:0 auto;">
         <div class="field">
           <label>Greeting Name Style</label>
           <select id="broadcastNameMode" onchange="renderBroadcastLinks()">
@@ -688,8 +687,17 @@
             <option value="nickname">Nickname (fallback to Name)</option>
           </select>
         </div>
-        <div class="field"><label>Template ({name}, {position}, {cluster}, {entity})</label><textarea id="broadcastTpl" rows="3">Assalamu Alaikum {name} ({position} - {cluster}, {entity}), </textarea></div>
-        <div id="broadcastList" style="display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto;"></div>
+        <div class="field">
+          <label>Click a tag to insert at cursor position:</label>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:2px;">
+            <button type="button" class="btn btn-xs" style="background:var(--primary-soft); color:var(--primary); border-color:var(--primary-border); font-weight:700;" onclick="insertBroadcastTag('{name}')">+ {name}</button>
+            <button type="button" class="btn btn-xs" style="background:var(--primary-soft); color:var(--primary); border-color:var(--primary-border); font-weight:700;" onclick="insertBroadcastTag('{position}')">+ {position}</button>
+            <button type="button" class="btn btn-xs" style="background:var(--primary-soft); color:var(--primary); border-color:var(--primary-border); font-weight:700;" onclick="insertBroadcastTag('{cluster}')">+ {cluster}</button>
+            <button type="button" class="btn btn-xs" style="background:var(--primary-soft); color:var(--primary); border-color:var(--primary-border); font-weight:700;" onclick="insertBroadcastTag('{entity}')">+ {entity}</button>
+          </div>
+        </div>
+        <div class="field"><label>Message Template</label><textarea id="broadcastTpl" rows="5">Assalamu Alaikum {name} ({position} - {cluster}, {entity}), </textarea></div>
+        <div id="broadcastList" style="display:flex; flex-direction:column; gap:6px; flex:1; overflow-y:auto;"></div>
       </div>
     </div>
   </div>
@@ -935,6 +943,18 @@
       loadCloudNotes();
     }
 
+    let loginMode = "password";
+    function setLoginMode(mode) {
+      loginMode = mode;
+      const isPin = mode === "pin";
+      document.getElementById("loginTabPass").classList.toggle("active", !isPin);
+      document.getElementById("loginTabPin").classList.toggle("active", isPin);
+      document.getElementById("passFieldBox").style.display = isPin ? "none" : "flex";
+      document.getElementById("pinFieldBox").style.display = isPin ? "flex" : "none";
+      document.getElementById("loginPass").required = !isPin;
+      document.getElementById("loginPin").required = isPin;
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
       const errBox = document.getElementById("loginError");
@@ -949,7 +969,11 @@
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "login", username, password })
+          body: JSON.stringify(
+            loginMode === "pin"
+              ? { action: "loginPin", username, pin: document.getElementById("loginPin").value.trim() }
+              : { action: "login", username, password }
+          )
         });
         const json = await res.json();
         if (json.status === "success" && document.getElementById("rememberUserCb")?.checked) {
@@ -971,58 +995,6 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "Unlock Directory";
-      }
-    }
-
-    async function submitSetPin(e) {
-      e.preventDefault();
-      const errBox = document.getElementById("setPinError");
-      const btn = document.getElementById("spSubmitBtn");
-      const pin = document.getElementById("spNewPin").value.trim();
-      const confirmPin = document.getElementById("spConfirmPin").value.trim();
-
-      errBox.style.display = "none";
-      if (!/^[0-9]{4,6}$/.test(pin)) {
-        errBox.textContent = "PIN must be 4 to 6 digits.";
-        errBox.style.display = "block";
-        return;
-      }
-      if (pin !== confirmPin) {
-        errBox.textContent = "PINs do not match.";
-        errBox.style.display = "block";
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = "Saving...";
-      try {
-        const res = await fetch(GAS_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "setPin",
-            token: sessionToken,
-            pin
-          })
-        });
-        const json = await res.json();
-        if (json.status === "unauthorized") {
-          closeModal("setPinModal");
-          handleLogout("Session expired. Please login again.");
-          return;
-        }
-        if (json.status === "success") {
-          closeModal("setPinModal");
-          showToast("Quick PIN saved!");
-        } else {
-          errBox.textContent = json.message || "Could not save PIN.";
-          errBox.style.display = "block";
-        }
-      } catch (err) {
-        errBox.textContent = "Network error while saving PIN.";
-        errBox.style.display = "block";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Save PIN";
       }
     }
 
@@ -1192,14 +1164,13 @@
       const name = document.getElementById("uDisplayName").value.trim();
       const username = document.getElementById("uName").value.trim();
       const password = document.getElementById("uPass").value.trim();
-      const pin = (document.getElementById("uPin")?.value || "").trim();
       const role = document.getElementById("uRole").value;
       const active = document.getElementById("uActive").value === "true";
       if (!username) return showToast("Enter a username");
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "upsertUser", token: sessionToken, name, username, password, pin, role, active })
+          body: JSON.stringify({ action: "upsertUser", token: sessionToken, name, username, password, role, active })
         });
         const json = await res.json();
         if (json.status === "unauthorized") return handleLogout("Session expired.");
@@ -1347,12 +1318,9 @@
     }
 
     function clearLocalNote() {
-      const id = document.getElementById("noteMemberId").value;
-      delete localNotes[id];
+      delete localNotes[document.getElementById("noteMemberId").value];
       localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(localNotes));
-      updateNotesBadge(); applyFilters(); closeModal("noteModal");
-      syncNotesWithCloud(id, "");
-      showToast("Note removed & synced!");
+      updateNotesBadge(); applyFilters(); closeModal("noteModal"); showToast("Note removed");
     }
 
         function toggleShowEmail() {
@@ -1650,7 +1618,7 @@
       if (!name) return showToast("Full Name is required");
       if (!phone) return showToast("Mobile Number is required");
       const existingId = document.getElementById("editMemberId").value;
-      
+      const phone = document.getElementById("fPhone").value.trim();
       const memberObj = {
         id: existingId || ("M" + String(members.length + 1).padStart(3, "0")),
         name,
@@ -1693,6 +1661,23 @@
         if (json.status === "success") { closeModal("memberModal"); await loadMembersFromSheet(true); showToast("Member deleted"); }
         else showToast(json.message || "Delete failed");
       } catch (e) { showToast("Network error"); }
+    }
+
+    function insertBroadcastTag(tag) {
+      const ta = document.getElementById("broadcastTpl");
+      if (!ta) return;
+      ta.focus();
+      const start = typeof ta.selectionStart === "number" ? ta.selectionStart : ta.value.length;
+      const end = typeof ta.selectionEnd === "number" ? ta.selectionEnd : ta.value.length;
+      const before = ta.value.slice(0, start);
+      const after = ta.value.slice(end);
+      const needSpaceBefore = before && !/\s$/.test(before) ? " " : "";
+      const needSpaceAfter = after && !/^\s/.test(after) ? " " : "";
+      const insertStr = `${needSpaceBefore}${tag}${needSpaceAfter}`;
+      ta.value = before + insertStr + after;
+      const newPos = start + insertStr.length;
+      ta.setSelectionRange(newPos, newPos);
+      renderBroadcastLinks();
     }
 
     function openBroadcastModal() { openModal("broadcastModal"); renderBroadcastLinks(); }
@@ -1876,7 +1861,7 @@
       if (c.includes("kalalayam")) return "KAL";
       if (c.includes("wisdom")) return "W";
       if (c.includes("media")) return "MED";
-      if (c.includes("student")) return "ST";
+      if (c.includes("student")) return "STU";
       if (c.includes("organiz")) return "ORG";
       return c.split(/\s+/).map(w => w[0]).join("").toUpperCase();
     }
@@ -1905,49 +1890,28 @@
     }
 
     function downloadVCard() {
-  const valid = filteredMembers.filter(m =>
-    normalizePhone(m.phone).valid || normalizePhone(m.whatsapp).valid
-  );
-  if (!valid.length) return showToast("No valid contacts");
-
-  const vcf = valid.map(m => {
-    const p = normalizePhone(m.phone);
-    const w = normalizePhone(m.whatsapp);
-    const fn = buildContactDisplayName(m);
-    const nParts = fn.split(/\s+/);
-    const lastName = nParts.length > 1 ? nParts.pop() : "";
-    const firstName = nParts.join(" ");
-
-    const callE164 = p.valid ? `+${p.wa.split("/").pop()}` : "";
-    const waE164 = w.valid ? `+${w.wa.split("/").pop()}` : "";
-
-    const lines = [
-      "BEGIN:VCARD",
-      "VERSION:3.0",
-      `N:${lastName};${firstName};;;`,
-      `FN:${fn}`,
-      m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
-      (m.position || m.cluster)
-        ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}`
-        : ""
-    ];
-
-    if (callE164) {
-      lines.push(`TEL;TYPE=CELL:${callE164}`);
+      const valid = filteredMembers.filter(m => normalizePhone(m.phone).valid);
+      if (!valid.length) return showToast("No valid contacts");
+      const vcf = valid.map(m => {
+        const p = normalizePhone(m.phone);
+        const fn = buildContactDisplayName(m);
+        const nParts = fn.split(/\s+/);
+        const lastName = nParts.length > 1 ? nParts.pop() : "";
+        const firstName = nParts.join(" ");
+        return [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          `N:${lastName};${firstName};;;`,
+          `FN:${fn}`,
+          m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
+          (m.position || m.cluster) ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}` : "",
+          `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`,
+          m.email ? `EMAIL:${m.email}` : "",
+          "END:VCARD"
+        ].filter(Boolean).join("\r\n");
+      }).join("\r\n");
+      triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
     }
-    if (waE164 && waE164 !== callE164) {
-      // വ്യത്യസ്തമായ WhatsApp നമ്പർ ഉണ്ടെങ്കിൽ രണ്ടാമത്തെ നമ്പറായി ചേർക്കും
-      lines.push(`TEL;TYPE=WORK,MSG:${waE164}`);
-    }
-
-    if (m.email) lines.push(`EMAIL:${m.email}`);
-    lines.push("END:VCARD");
-
-    return lines.filter(Boolean).join("\r\n");
-  }).join("\r\n");
-
-  triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
-}
 
     function exportCSV() {
       const headers = ["id", "name", "cluster", "position", "entity", "phone", "whatsapp", "email", "dob", "status", "notes"];
@@ -1955,39 +1919,8 @@
       triggerDownload(rows.join("\r\n"), "UAE_Zone_EB_Export.csv", "text/csv");
     }
 
-    function isAppleMobileDevice() {
-      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    }
-
-    async function triggerDownload(content, filename, mime) {
-      const blob = new Blob([content], { type: mime });
-      const file = typeof File !== "undefined" ? new File([blob], filename, { type: mime }) : null;
-
-      if (isAppleMobileDevice() && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: filename,
-            text: filename
-          });
-          showToast("Ready to save or share!");
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 15000);
+    function triggerDownload(content, filename, mime) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = filename; a.click();
     }
 
     function showInstallBannerIfReady() {
