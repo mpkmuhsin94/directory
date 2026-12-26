@@ -1905,28 +1905,49 @@
     }
 
     function downloadVCard() {
-      const valid = filteredMembers.filter(m => normalizePhone(m.phone).valid);
-      if (!valid.length) return showToast("No valid contacts");
-      const vcf = valid.map(m => {
-        const p = normalizePhone(m.phone);
-        const fn = buildContactDisplayName(m);
-        const nParts = fn.split(/\s+/);
-        const lastName = nParts.length > 1 ? nParts.pop() : "";
-        const firstName = nParts.join(" ");
-        return [
-          "BEGIN:VCARD",
-          "VERSION:3.0",
-          `N:${lastName};${firstName};;;`,
-          `FN:${fn}`,
-          m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
-          (m.position || m.cluster) ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}` : "",
-          `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`,
-          m.email ? `EMAIL:${m.email}` : "",
-          "END:VCARD"
-        ].filter(Boolean).join("\r\n");
-      }).join("\r\n");
-      triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
+  const valid = filteredMembers.filter(m =>
+    normalizePhone(m.phone).valid || normalizePhone(m.whatsapp).valid
+  );
+  if (!valid.length) return showToast("No valid contacts");
+
+  const vcf = valid.map(m => {
+    const p = normalizePhone(m.phone);
+    const w = normalizePhone(m.whatsapp);
+    const fn = buildContactDisplayName(m);
+    const nParts = fn.split(/\s+/);
+    const lastName = nParts.length > 1 ? nParts.pop() : "";
+    const firstName = nParts.join(" ");
+
+    const callE164 = p.valid ? `+${p.wa.split("/").pop()}` : "";
+    const waE164 = w.valid ? `+${w.wa.split("/").pop()}` : "";
+
+    const lines = [
+      "BEGIN:VCARD",
+      "VERSION:3.0",
+      `N:${lastName};${firstName};;;`,
+      `FN:${fn}`,
+      m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
+      (m.position || m.cluster)
+        ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}`
+        : ""
+    ];
+
+    if (callE164) {
+      lines.push(`TEL;TYPE=CELL:${callE164}`);
     }
+    if (waE164 && waE164 !== callE164) {
+      // വ്യത്യസ്തമായ WhatsApp നമ്പർ ഉണ്ടെങ്കിൽ രണ്ടാമത്തെ നമ്പറായി ചേർക്കും
+      lines.push(`TEL;TYPE=WORK,MSG:${waE164}`);
+    }
+
+    if (m.email) lines.push(`EMAIL:${m.email}`);
+    lines.push("END:VCARD");
+
+    return lines.filter(Boolean).join("\r\n");
+  }).join("\r\n");
+
+  triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
+}
 
     function exportCSV() {
       const headers = ["id", "name", "cluster", "position", "entity", "phone", "whatsapp", "email", "dob", "status", "notes"];
