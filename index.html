@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1D1754" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="UAE EB Dir" />
@@ -320,7 +321,7 @@
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
-        <div class="brand-logo">UAE</div>
+        <div class="brand-logo" style="overflow:hidden; padding:4px;"><img src="./rsc-logo.png" alt="RSC Logo" style="width:100%; height:100%; object-fit:contain;" /></div>
         <div style="font-size:17px; font-weight:800; color:var(--text);">UAE Zone EB Directory</div>
         <div style="font-size:12px; color:var(--text-muted);">Secured Sign-in (Auto-logout after 1 hr idle)</div>
       </div>
@@ -354,7 +355,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-logo">UAE</div>
+        <div class="brand-logo" style="overflow:hidden; padding:4px;"><img src="./rsc-logo.png" alt="RSC Logo" style="width:100%; height:100%; object-fit:contain;" /></div>
         <div class="brand-text">
           <div class="brand-title">UAE Zone EB Directory</div>
           <div class="brand-sub">
@@ -1618,7 +1619,6 @@
       if (!name) return showToast("Full Name is required");
       if (!phone) return showToast("Mobile Number is required");
       const existingId = document.getElementById("editMemberId").value;
-      const phone = document.getElementById("fPhone").value.trim();
       const memberObj = {
         id: existingId || ("M" + String(members.length + 1).padStart(3, "0")),
         name,
@@ -1861,7 +1861,7 @@
       if (c.includes("kalalayam")) return "KAL";
       if (c.includes("wisdom")) return "W";
       if (c.includes("media")) return "MED";
-      if (c.includes("student")) return "STU";
+      if (c.includes("student")) return "ST";
       if (c.includes("organiz")) return "ORG";
       return c.split(/\s+/).map(w => w[0]).join("").toUpperCase();
     }
@@ -1890,25 +1890,40 @@
     }
 
     function downloadVCard() {
-      const valid = filteredMembers.filter(m => normalizePhone(m.phone).valid);
+      const valid = filteredMembers.filter(m =>
+        normalizePhone(m.phone).valid || normalizePhone(m.whatsapp).valid
+      );
       if (!valid.length) return showToast("No valid contacts");
       const vcf = valid.map(m => {
         const p = normalizePhone(m.phone);
+        const w = normalizePhone(m.whatsapp);
         const fn = buildContactDisplayName(m);
         const nParts = fn.split(/\s+/);
         const lastName = nParts.length > 1 ? nParts.pop() : "";
         const firstName = nParts.join(" ");
-        return [
+
+        const callE164 = p.valid ? `+${p.wa.split("/").pop()}` : "";
+        const waE164 = w.valid ? `+${w.wa.split("/").pop()}` : "";
+
+        const lines = [
           "BEGIN:VCARD",
           "VERSION:3.0",
           `N:${lastName};${firstName};;;`,
           `FN:${fn}`,
           m.entity ? `ORG:UAE Zone EB - ${m.entity}` : "ORG:UAE Zone EB",
-          (m.position || m.cluster) ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}` : "",
-          `TEL;TYPE=CELL:+${p.wa.split("/").pop()}`,
-          m.email ? `EMAIL:${m.email}` : "",
-          "END:VCARD"
-        ].filter(Boolean).join("\r\n");
+          (m.position || m.cluster) ? `TITLE:${[m.position, m.cluster].filter(Boolean).join(" - ")}` : ""
+        ];
+
+        if (callE164) {
+          lines.push(`TEL;TYPE=CELL:${callE164}`);
+        }
+        if (waE164 && waE164 !== callE164) {
+          lines.push(`TEL;TYPE=WORK,MSG:${waE164}`);
+        }
+
+        if (m.email) lines.push(`EMAIL:${m.email}`);
+        lines.push("END:VCARD");
+        return lines.filter(Boolean).join("\r\n");
       }).join("\r\n");
       triggerDownload(vcf, "UAE_Zone_EB_Contacts.vcf", "text/vcard");
     }
