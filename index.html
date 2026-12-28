@@ -1632,7 +1632,6 @@
       if (!name) return showToast("Full Name is required");
       if (!phone) return showToast("Mobile Number is required");
       const existingId = document.getElementById("editMemberId").value;
-      const phone = document.getElementById("fPhone").value.trim();
       const memberObj = {
         id: existingId || ("M" + String(members.length + 1).padStart(3, "0")),
         name,
