@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1D1754" />
-  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="UAE EB Dir" />
@@ -630,7 +629,7 @@
           </div>
         </div>
         <div id="noteEditSection" style="display:flex; flex-direction:column; gap:8px;">
-          <div class="field"><label>Nickname for WhatsApp / Personal Tag (Optional)</label><input type="text" id="noteNicknameInput" placeholder="e.g. Riyas Bhai, Koya" /></div>
+          <div class="field"><label>Nickname for WhatsApp / Personal Tag (Optional)</label><input type="text" id="noteNicknameInput" placeholder="e.g. അനസ് ഉസ്താദ്" /></div>
           <div class="field"><label>Your Private Note</label><textarea id="noteTextarea" rows="5"></textarea></div>
           <div class="format-hint">Formatting: <strong>*bold*</strong>, <em>_italic_</em>, <del>~strike~</del>, spaces & line breaks preserved.</div>
         </div>
@@ -681,6 +680,20 @@
         <button type="button" class="btn btn-sm" onclick="closeModal('broadcastModal')">✕ Close</button>
       </div>
       <div class="modal-body" style="flex:1; max-width:900px; width:100%; margin:0 auto;">
+        <div class="field">
+          <label>Attach Poster / Image for WhatsApp (Optional)</label>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <input type="file" id="broadcastImgInput" accept="image/*" onchange="handleBroadcastImageChange(event)" style="font-size:12px;" />
+            <button type="button" id="broadcastClearImgBtn" class="btn btn-xs" style="display:none; color:var(--danger);" onclick="clearBroadcastImage()">✕ Remove Image</button>
+          </div>
+          <div id="broadcastImgPreviewBox" style="display:none; align-items:center; gap:10px; margin-top:6px; padding:8px; border:1px solid var(--border); border-radius:10px; background:var(--surface);">
+            <img id="broadcastImgPreview" src="" alt="Broadcast preview" style="width:54px; height:54px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" />
+            <div style="min-width:0; flex:1;">
+              <div id="broadcastImgName" style="font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
+              <div style="font-size:11px; color:var(--text-muted);">WhatsApp URL links (<code>wa.me</code>) cannot auto-attach files directly; use <strong>Copy Caption</strong> & attach this image in WhatsApp chat (or Share on supported devices).</div>
+            </div>
+          </div>
+        </div>
         <div class="field">
           <label>Greeting Name Style</label>
           <select id="broadcastNameMode" onchange="renderBroadcastLinks()">
@@ -1619,6 +1632,7 @@
       if (!name) return showToast("Full Name is required");
       if (!phone) return showToast("Mobile Number is required");
       const existingId = document.getElementById("editMemberId").value;
+      const phone = document.getElementById("fPhone").value.trim();
       const memberObj = {
         id: existingId || ("M" + String(members.length + 1).padStart(3, "0")),
         name,
@@ -1682,16 +1696,87 @@
 
     function openBroadcastModal() { openModal("broadcastModal"); renderBroadcastLinks(); }
     document.getElementById("broadcastTpl").addEventListener("input", renderBroadcastLinks);
+    let broadcastImageFile = null;
+    let broadcastImageDataUrl = "";
+    let lastBroadcastMessages = [];
+
+    function handleBroadcastImageChange(e) {
+      const file = e.target && e.target.files && e.target.files[0];
+      if (!file) return;
+      broadcastImageFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        broadcastImageDataUrl = String(reader.result || "");
+        const prev = document.getElementById("broadcastImgPreview");
+        const nameEl = document.getElementById("broadcastImgName");
+        const box = document.getElementById("broadcastImgPreviewBox");
+        const clrBtn = document.getElementById("broadcastClearImgBtn");
+        if (prev) prev.src = broadcastImageDataUrl;
+        if (nameEl) nameEl.textContent = file.name;
+        if (box) box.style.display = "flex";
+        if (clrBtn) clrBtn.style.display = "inline-flex";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearBroadcastImage() {
+      broadcastImageFile = null;
+      broadcastImageDataUrl = "";
+      const inp = document.getElementById("broadcastImgInput");
+      if (inp) inp.value = "";
+      const box = document.getElementById("broadcastImgPreviewBox");
+      const clrBtn = document.getElementById("broadcastClearImgBtn");
+      if (box) box.style.display = "none";
+      if (clrBtn) clrBtn.style.display = "none";
+    }
+
+    function copyBroadcastMsg(idx) {
+      const item = lastBroadcastMessages[idx];
+      if (!item) return;
+      copyTextSafe(item.msg, `Copied message for ${item.name}!`);
+    }
+
+    async function shareOrSendBroadcast(idx) {
+      const item = lastBroadcastMessages[idx];
+      if (!item) return;
+      if (broadcastImageFile && navigator.canShare) {
+        try {
+          const shareData = { text: item.msg, files: [broadcastImageFile] };
+          if (navigator.canShare(shareData)) {
+            await navigator.share(shareData);
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      if (broadcastImageFile) {
+        copyTextSafe(item.msg, "Message copied! Attach the image in WhatsApp.");
+      }
+      window.open(`${item.wa}?text=${encodeURIComponent(item.msg)}`, "_blank", "noopener");
+    }
+
     function renderBroadcastLinks() {
       const tpl = document.getElementById("broadcastTpl").value;
       const list = filteredMembers.filter(m => normalizePhone(m.whatsapp || m.phone).valid).slice(0, 60);
-      document.getElementById("broadcastList").innerHTML = list.length ? list.map(m => {
+      lastBroadcastMessages = list.map(m => {
         const p = normalizePhone(m.whatsapp || m.phone);
         const mode = document.getElementById("broadcastNameMode")?.value || "name";
         const displayName = mode === "nickname" ? (getMemberNickname(m) || m.name) : m.name;
         const msg = tpl.replace(/\{name\}/gi, displayName).replace(/\{position\}/gi, m.position).replace(/\{cluster\}/gi, m.cluster).replace(/\{entity\}/gi, m.entity);
-        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:9px;"><div><div style="font-size:12.5px;font-weight:700;">${escapeHtml(m.name)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(m.entity)} • ${escapeHtml(m.cluster)}</div></div><a href="${p.wa}?text=${encodeURIComponent(msg)}" target="_blank" class="btn btn-xs" style="background:var(--whatsapp-soft);color:var(--whatsapp);border-color:#bbf7d0;">Send ↗</a></div>`;
-      }).join("") : '<div style="font-size:12px;color:var(--text-muted);">No valid numbers.</div>';
+        return { name: m.name, entity: m.entity, cluster: m.cluster, wa: p.wa, msg };
+      });
+      document.getElementById("broadcastList").innerHTML = lastBroadcastMessages.length ? lastBroadcastMessages.map((item, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;">
+          <div style="min-width:0;">
+            <div style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.name)}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(item.entity)} • ${escapeHtml(item.cluster)}</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button type="button" class="btn btn-xs" onclick="copyBroadcastMsg(${idx})">Copy</button>
+            <button type="button" class="btn btn-xs" style="background:var(--whatsapp-soft);color:var(--whatsapp);border-color:#bbf7d0;" onclick="shareOrSendBroadcast(${idx})">${broadcastImageFile ? "Share / Send ↗" : "Send ↗"}</button>
+          </div>
+        </div>`).join("") : '<div style="font-size:12px;color:var(--text-muted);">No valid numbers.</div>';
     }
 
     let lastRandomLists = [];
